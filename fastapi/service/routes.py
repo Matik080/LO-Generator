@@ -71,6 +71,7 @@ def info(backend: Backend, settings: Settings) -> dict[str, Any]:
         "limits": {
             "max_files": settings.max_files,
             "max_upload_mb": settings.max_upload_mb,
+            "max_pages": settings.max_pages,  # ECEH Laravel requires it (SCRUM-150); not enforced at upload yet
             "max_active_jobs": settings.max_active_jobs,
             "file_types": list(FILE_TYPES),
         },

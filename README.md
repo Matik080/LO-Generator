@@ -134,6 +134,7 @@ The first build takes several minutes (PyTorch, MiniLM, spaCy and NLTK are downl
 | `LOGEN_REDIS_PASSWORD` | - (required) | Redis password, letters and digits only |
 | `LOGEN_API_KEYS` | empty | comma-separated keys accepted in `X-API-Key`; empty = no key needed (local only) |
 | `LOGEN_MAX_FILES` / `LOGEN_MAX_UPLOAD_MB` | `10` / `50` | files per job / MB per file |
+| `LOGEN_MAX_PAGES` | `300` | pages of all files together, reported in `/v1/info` (ECEH's Laravel requires it); not enforced at upload yet |
 | `LOGEN_MAX_ACTIVE_JOBS` | `10` | queued + running jobs; more get `429 too_many_jobs` |
 | `LOGEN_JOB_TIMEOUT_S` | `21600` | a longer job fails with `internal_error` (`reason: timeout`) |
 | `LOGEN_WORKERS` | `1` | worker containers, i.e. jobs processed at the same time (each job still makes up to `LOGEN_LLM_MAX_CONCURRENCY` LLM calls at once); `docker compose up -d --scale worker=N` does the same |

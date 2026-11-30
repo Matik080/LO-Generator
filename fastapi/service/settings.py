@@ -24,6 +24,7 @@ class ServiceSettings(BaseSettings):
     api_keys: CommaList = ()                      # accepted X-API-Key values; empty = no key needed
     max_files: int = Field(10, ge=1)              # files per job
     max_upload_mb: int = Field(50, ge=1)          # per file
+    max_pages: int = Field(300, ge=1)             # all files together; reported in /v1/info (Laravel reads it)
     max_active_jobs: int = Field(10, ge=1)        # queued + running; more -> 429
     docs_enabled: bool = True                     # /docs and /openapi.json
     webhook_allowed_hosts: CommaList = ()         # hosts allowed in callback_url; empty = webhooks off

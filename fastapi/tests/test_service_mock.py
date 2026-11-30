@@ -250,6 +250,9 @@ def test_health_info_and_schemas(client):
     assert client.get("/health").json()["status"] == "ok"
     info = client.get("/v1/info").json()
     assert info["service"] == "lo-generator" and ".pptx" in info["limits"]["file_types"]
+    # Laravel (ECEH) hides generation when one of these is missing or not a positive integer
+    assert info["limits"]["max_files"] == 10 and info["limits"]["max_upload_mb"] == 50
+    assert info["limits"]["max_pages"] == 300
     for name in ("lesson", "report", "options"):
         assert client.get(f"/v1/schema/{name}").json() == load_schema(name)
     assert_error(client.get("/v1/schema/other"), 404, "not_found")
