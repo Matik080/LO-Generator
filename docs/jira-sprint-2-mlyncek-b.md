@@ -118,6 +118,24 @@ Akceptačné kritériá:
 - špecifikácia zodpovedá implementácii a pomenúva, čím sa B líši od A: atomické jednotky, LO s hodnotením a regeneráciou, graf prerekvizít a pojmov, tematický celok = atomické LO s jednou otázkou, dve nápovedy, vstupy PPTX a HTML, kroky `units` a `graph`,
 - 2 behy na `Testing_text.pdf` splnia ciele z baseline.
 
+### Zistenia z lokálneho integračného testu (26. a 30. 11. 2026)
+
+ECEH (Laravel, frontend) a Mlynček B bežali spolu vo WSL v jednej Docker sieti (postup: `MLYNCEK-B-SETUP.md` v priečinku `ecehub`).
+
+- **26. 11.:** celý reťazec prešiel: aplikácia ECEH → Laravel → Mlynček B → Groq, webhooky s podpisom prijaté (`204`), výsledok uložený v ECEH (172 otázok: 133 `choice`, 10 `open`, 29 `no_answer`, typy a odpovede v DB správne). Frontend vtedy nevedel uložiť návrh do novej hodiny ani upravovať otázky v návrhu; od 29. 11. to vie.
+- **30. 11.:** po aktualizácii Laravelu (SCRUM-150) ECEH skrylo generovanie (`generation-capabilities` → `service_unavailable`). Príčina: Laravel číta limity z `GET /v1/info` a vyžaduje `limits.max_pages`, ktoré B neposielal (v prílohe A a u Mlynčeka A je).
+
+**Hotové v B (30. 11.):** nastavenie `LOGEN_MAX_PAGES` (predvolene 300), `/v1/info` posiela `limits.max_pages`, test, README a `.env.example`.
+
+**Zostáva v B:**
+
+- [ ] Kontrolovať počet strán pri uploade: súčet strán všetkých súborov nad `LOGEN_MAX_PAGES` → `413 file_too_large` s `details.max_pages` a `details.pages`, ako u Mlynčeka A a podľa špecifikácie (`api-design.md`, limity vstupu). Pri PPTX sa počítajú snímky, pri HTML sekcie. Dnes to stráži iba Laravel (300 strán).
+- [ ] Znova prejsť lokálny integračný test s rozdelením do 2 hodín (`c_memory` ako PDF, cca 30 volaní LLM): uloženie do nových hodín, úprava, odstránenie a odznačenie otázok v návrhu, zoznam otázok vytvorených generovaním.
+
+**Pre tím (mimo B):**
+
+- [ ] Frontend volá `POST /api/generations/{id}/cancel` (tlačidlo **Zastaviť generovanie**), backend takú trasu nemá, takže zastavenie z aplikácie zlyhá. Nahlásiť Lacovi (backend) a frontendu.
+
 ---
 
 ## Poznámky
