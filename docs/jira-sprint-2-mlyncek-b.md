@@ -21,6 +21,8 @@ Predchádzajúci šprint (úlohy 1–7, prototyp integrácie) je v [jira-sprint-
 | 11 | Školský LLM server FIIT ako voliteľný poskytovateľ, hodnotenie modelmi rôznych poskytovateľov | High | 1,5 | – |
 | 12 | Ochrana pred zdegenerovanou odpoveďou modelu | Medium | 0,5–1 | 11 |
 | 13 | Porovnanie kvality: Groq vs. model FIIT, hodnotenie naprieč poskytovateľmi | Medium | 1 | 11, 12 |
+| 14 | Škálovanie kroku grafu pre veľké dokumenty | Medium | 1,5–2 | – (meranie pred zmenou) |
+| 15 | Kontrola preformulovania pri dvoch správnych možnostiach | High | 0,5 | – |
 
 Úlohy 7–13 pribudli 30. 11. 2026 po lokálnom integračnom teste s ECEH a po porovnaní s novou verziou Mlynčeka A (29. 11.). Odporúčané poradie: 11 → 12 → 7 → 8 → 9 → 13, úloha 10 ak ostane čas.
 
@@ -228,6 +230,49 @@ Akceptačné kritériá:
 
 - výsledky (podiel LO, ktoré prejdú filtrom, faithfulness podľa hodnotiaceho modelu, čas, počet volaní, chyby) zapísané v `baseline-quality.md` v novej časti,
 - porovnanie s cieľmi baseline (pass ≥ 93,6 %, faithfulness `gpt-oss-120b` ≥ 4,31) a odporúčanie, či je server FIIT použiteľný ako hlavný alebo iba záložný.
+
+## 14. Škálovanie kroku grafu pre veľké dokumenty
+
+Pri testovaní reálneho používania (2. 12. 2026) vznikla požiadavka generovať z celých kníh (300 až 700 strán, aj dve naraz). Krok grafu prerekvizít to dnes nezvládne: `graph/builder.py` (`build_layered_learning_paths`) porovná každý LO s každým (dvojitý cyklus cez všetky LO) a každá dvojica s aspoň dvomi spoločnými kľúčovými slovami je kandidát, ktorý overuje LLM (10 dvojíc na volanie). Práca aj počet volaní teda rastú zhruba s druhou mocninou počtu LO.
+
+Odhad: 15-stranové PDF dalo 143 LO (cca 9,5 na stranu) a krok grafu trval 60 s. Pri 1 000 stranách by bolo cca 9 500 LO, teda cca 90 miliónov porovnaní dvojíc namiesto cca 20 000, a počet kandidátov na overenie by narástol podobne. Ostatné kroky rastú zhruba lineárne (cca 15 volaní LLM na stranu).
+
+Návrh (rozhodne autor, lebo ide o jadro B): každý LO sa porovná iba s obmedzeným počtom najbližších LO podľa embeddingu (napr. top-k susedov) a s LO s rovnakým pojmom `anchor`, nie so všetkými; počet kandidátov na LO má hornú hranicu. Pravidlá vrstiev a smer hrany ostávajú. Najprv meranie: behy na cca 50 a 150 stranách (server FIIT, bez nákladov) a čas kroku grafu, počet kandidátov a overených hrán podľa počtu LO.
+
+Odporúčanie pre používanie, kým úloha nie je hotová: generovať po kapitolách alebo častiach (50 až 150 strán na jedno generovanie, všetko do toho istého predmetu). Tak sa nenarazí ani na ďalšie limity veľkých dokumentov: 300 strán na generovanie (`LOGEN_MAX_PAGES`, Laravel ho číta z `/v1/info`), 50 MB na súbor (Laravel aj B), 6 h na úlohu (`LOGEN_JOB_TIMEOUT_S`), najviac 30 hodín v režimoch `lessons` a `syllabus` a najviac 100 hodín v jednom uložení (Laravel), a pri tisícoch volaní aj zlyhanie celej úlohy pre jednu chybnú odpoveď (úloha 10).
+
+**Meranie pred zmenou (2. 12. 2026, generovanie 6 v ECEH):** `thinkjava2.pdf`, 371 strán, server FIIT (generuje Gemma, hodnotí Gemma + Qwen3-Coder), súbežnosť 4. Spolu 43,2 min a 3 050 volaní LLM bez jedinej chyby. 1 136 jednotiek → 973 LO → 1 156 otázok. Časy krokov: `units` 3,4 min, `learning_objects` 6,2 min, `lo_evaluation` 4,8 min, **`graph` 26,0 min (60 %)**, `questions` 2,1 min, `split` 0,6 min. Graf: 973 LO, cca 946 000 dvojíc, 21 591 kandidátov (2,3 % dvojíc; ich výber trval iba 11 s), cca 2 160 volaní na overenie (cca 70 % všetkých volaní), potvrdených 3 167 hrán (15 % kandidátov). Celá cena kroku je teda v overovaní cez LLM, nie v porovnaní dvojíc. Pri dvoch knihách (cca 2 000 LO) by kandidátov bolo zhruba 4× viac.
+
+**Možnosti na porovnanie** (každú merať na dátach generovania 6, kde sú LO uložené a kandidáti sa dajú presne zopakovať bez LLM; rozhodnutia LLM z tohto behu sú referencia súčasnej metódy):
+
+- **(a) Menej kandidátov:** top-k susedov podľa embeddingu a horná hranica kandidátov na LO (návrh vyššie).
+- **(b) Viac dvojíc v jednom volaní:** dnes nesie každá dvojica celú otázku a odpoveď oboch LO, 10 dvojíc na volanie; text jedného LO sa v behu 6 poslal v priemere cca 44-krát. Kandidáti sa zoskupia podľa LO: text každého LO ide v dávke raz s číslom a dvojice iba ako čísla. Odhad: cca polovica tokenov na dvojicu a 20–40 dvojíc na volanie, teda cca 600–1 000 volaní namiesto 2 160. Riziko: pri veľkej dávke model dvojice vynecháva alebo zamieňa; kontrola počtu a poradia odpovedí ostáva.
+- **(c) Klasifikátor nad embeddingmi:** samotné vektory LLM poslať nemožno (model číta iba text; 384 čísel MiniLM by bolo cca 1 500 tokenov, viac ako text LO). Vektory sa však dajú použiť namiesto LLM: jednoduchý klasifikátor (napr. logistická regresia nad embeddingmi oboch LO, ich podobnosťou, vrstvou a centralitou) naučený na 21 591 rozhodnutiach LLM z behu 6 (3 167 áno, 18 424 nie). Zhoda s LLM sa zmeria bez volaní LLM; ak je spoľahlivý, LLM dostane iba dvojice, pri ktorých si klasifikátor nie je istý. Pozor: rozhodnutia LLM nie sú referenčná pravda, meria sa teda zhoda s LLM, nie správnosť (pozri výskumný zámer DP, VO1).
+
+(a) a (b) sa dajú kombinovať (menej kandidátov × menej volaní na kandidáta), (c) je samostatný experiment.
+
+Akceptačné kritériá:
+
+- meranie pred zmenou a po nej (50 a 150 strán, prípadne viac): čas kroku grafu, počet porovnaní, kandidátov a volaní LLM; po zmene rastú zhruba lineárne s počtom LO,
+- možnosti (a) a (b) porovnané na dátach behu 6: počet volaní, čas a zhoda potvrdených hrán so súčasnou metódou (presnosť, úplnosť); (c) ako voliteľný experiment s rovnakými metrikami,
+- na `Testing_text.pdf` sa graf a rozdelenie do hodín zmenia iba málo: podobný počet overených hrán, poradie LO v hodinách stále rešpektuje prerekvizity, ciele baseline ostanú splnené,
+- testy s falošným LLM: horná hranica kandidátov na LO platí, malý dokument dá rovnaké kandidátne hrany ako dnes (ak je ich menej ako hranica),
+- `docs/api-design.md` (kap. 8, s dovolením) a README uvádzajú limit kandidátov a odporúčanie generovať po častiach.
+
+## 15. Kontrola preformulovania pri dvoch správnych možnostiach
+
+Pri testovaní (generovanie 6, `thinkjava2.pdf`, model Gemma na serveri FIIT) mali niektoré otázky `choice` dve správne možnosti, ktoré hovoria to isté inými slovami, napr. „Compile-time errors are separate from run-time errors and logic errors.“ a „… are distinct from …“, alebo „The logical NOT operator“ a „The ! operator“. Študentovi stačí nájsť synonymum. Z 694 otázok `choice` malo 154 (22 %) dve správne možnosti a pri 79 z nich (cca polovica) majú obe správne možnosti spoločných aspoň 60 % slov (38 aspoň 80 %).
+
+Príčina: dve správne možnosti vznikajú od 26. 11. priamo v kroku MC variantov (`lo/generator.py`, `two_correct_options`). Kontrola tam odmietne iba dve rovnaké texty. Kontrola preformulovania (prekryv slov ≥ 0,6) bola v pôvodnom samostatnom kroku `questions/multi_correct.py`, ktorý sa vtedy zmazal. Prompt bol ladený iba na modeloch na Groq.
+
+Riešenie v `two_correct_options`: ak dve správne možnosti hovoria to isté, LO dostane jednu správnu možnosť ako bez tejto funkcie. Rovnaký obsah = prekryv slov (bez stop slov) aspoň 0,6 v ktoromkoľvek smere alebo podobnosť MiniLM nad prahom (zachytí synonymá ako „separate“ / „distinct“, „NOT“ / „!“). Prah MiniLM sa určí na dvojiciach z behu 6 (dobré rozdelenie odpovede vs. preformulovanie). Kým úloha nie je hotová, dá sa funkcia vypnúť: `LOGEN_TWO_CORRECT_SHARE=0`.
+
+Akceptačné kritériá:
+
+- testy s falošnou odpoveďou LLM: preformulované správne možnosti (aj synonymá) → jedna správna možnosť; dve rôzne časti odpovede ostanú dve správne,
+- na otázkach z behu 6 (bez LLM): z 79 podozrivých dvojíc sa odmietne väčšina, dobré rozdelenia (napr. „BigInteger can represent arbitrarily large integers.“ / „Its capacity is limited only by memory and processing speed.“) ostanú; výsledok ručne skontrolovaný na vzorke,
+- snapshot `c_memory` sa nemení, alebo sa zmena skontroluje s autorom,
+- jeden beh na Groq aj jeden na serveri FIIT: podiel otázok s dvoma správnymi možnosťami a počet zachytených preformulovaní.
 
 ---
 
