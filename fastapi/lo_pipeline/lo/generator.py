@@ -430,14 +430,61 @@ def wants_two_correct(lo, share):
     return int(digest[:8], 16) / 0xFFFFFFFF < share
 
 
-def two_correct_options(lo, correct, distractors):
-    """2 correct options + 2 distractors in a fixed order; None when the LLM's answer is not usable."""
+# Two correct options that say the same thing in other words are refused (the LO then gets one correct
+# option). Calibrated on run 6 (2026-12-02, 154 LOs with two correct options, docs/jira task 15):
+# - share of content words (stop words removed) of the shorter option that the other one also has,
+#   catches "separate from" / "distinct from" and "The logical NOT operator" / "The ! operator";
+# - MiniLM similarity catches synonyms ("less efficient" / "lower efficiency", "individual character" /
+#   "single character").
+# Refusing a good split only costs a second correct option; keeping a rewording makes a bad question,
+# so the limits lean towards refusing (0.85 instead of 0.90 refuses a few more rewordings and the debatable
+# complementary pair "cannot be accessed from other classes" / "can be accessed from within the class").
+# Run 6 result: 65 of 154 refused. Still kept just below the limit: "set to zero" / "initialized to zero"
+# (0.847); 0.84 would refuse it but also the good split "range 255 (lightest)" / "range 0 (darkest)" (0.84).
+# The old rule (word overlap >= 0.6 with stop words) refused good splits of short sentences with the same
+# subject ("The method reads a line …" / "The method returns a String.").
+REWORDING_WORD_OVERLAP = 0.75
+REWORDING_SIMILARITY = 0.85
+
+
+def content_word_overlap(a, b):
+    """Share of the content words of the shorter text that the other text also has (0-1)."""
+    words_a = {t for t in tokenize(a) if t not in STOPWORDS}
+    words_b = {t for t in tokenize(b) if t not in STOPWORDS}
+    if not words_a or not words_b:
+        return 0.0
+    return len(words_a & words_b) / min(len(words_a), len(words_b))
+
+
+def text_similarity(a, b):
+    """MiniLM similarity of two texts (local model, no LLM call). Tests replace it."""
+    from lo_pipeline.llm.embeddings import semantic_similarity
+    return semantic_similarity(a, b)
+
+
+def is_rewording(a, b, similarity=None):
+    """True when two correct options state the same fact (see REWORDING_WORD_OVERLAP / _SIMILARITY).
+    `similarity(a, b)` is MiniLM by default; None-safe: a failing model only skips the second check."""
+    if content_word_overlap(a, b) >= REWORDING_WORD_OVERLAP:
+        return True
+    try:
+        return (similarity or text_similarity)(a, b) >= REWORDING_SIMILARITY
+    except Exception as e:  # e.g. an embedding API outage must not stop question generation
+        logger.warning(f"[MC] Similarity check skipped ({type(e).__name__}).")
+        return False
+
+
+def two_correct_options(lo, correct, distractors, similarity=None):
+    """2 correct options + 2 distractors in a fixed order; None when the LLM's answer is not usable,
+    including two correct options that only reword each other (is_rewording)."""
     import random
     if not isinstance(correct, list) or not isinstance(distractors, list):
         return None
     correct = [c.strip() for c in correct if isinstance(c, str) and c.strip()]
     distractors = [d.strip() for d in distractors if isinstance(d, str) and d.strip()]
     if len(correct) != 2 or len(distractors) < 2 or correct[0].lower() == correct[1].lower():
+        return None
+    if is_rewording(correct[0], correct[1], similarity):
         return None
     options = correct + distractors[:2]
     if len({o.lower() for o in options}) < len(options):
@@ -539,6 +586,16 @@ Return JSON array only. No markdown. No explanation.
                     options = shuffle_options(lo, distractors)
                     lo["mc_options"] = options
                     lo["mc_correct_index"] = options.index(lo["answer"])
+                elif two[lo_idx]:
+                    # [TWO CORRECT] LO whose split was refused (e.g. a rewording): the LLM wrote only 2
+                    # distractors, so one correct answer + 2 distractors (3 options) instead of no MC at all
+                    usable = [d.strip() for d in distractors if isinstance(d, str) and d.strip()
+                              and d.strip().lower() != lo["answer"].strip().lower()]
+                    if len({d.lower() for d in usable}) == 2:
+                        options = shuffle_options(lo, usable)
+                        lo["mc_options"] = options
+                        lo["mc_correct_index"] = options.index(lo["answer"])
+                        logger.info(f"[MC] LO {lo.get('id')}: two correct options refused, 3 options with one correct.")
                 updated += 1
         except json.JSONDecodeError as e:
             logger.warning(f"[MC] JSON parse error: {e}, skipping batch...")

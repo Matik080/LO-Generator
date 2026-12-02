@@ -21,6 +21,14 @@ CORRECT = ["A Type I Error is rejecting a true null hypothesis.", "A Type I Erro
 WRONG = ["A Type I Error is failing to reject a false null hypothesis.", "A Type I Error is also called a False Negative."]
 
 
+@pytest.fixture(autouse=True)
+def similarity(monkeypatch):
+    """MiniLM replaced by a fixed value (0.0 = unrelated); a test sets value[0] to change it."""
+    value = [0.0]
+    monkeypatch.setattr(generator, "text_similarity", lambda a, b: value[0])
+    return value
+
+
 @pytest.fixture
 def llm(monkeypatch):
     calls, answers = [], []
@@ -55,6 +63,68 @@ def test_two_correct_options_in_a_fixed_order():
 ])
 def test_unusable_answers_are_refused(correct, wrong):
     assert two_correct_options(make_lo(), correct, wrong) is None
+
+
+# Pairs from run 6 (thinkjava2.pdf, docs/jira task 15)
+REWORDED_BY_WORDS = [
+    ["Compile-time errors are separate from run-time errors and logic errors.",
+     "Compile-time errors are distinct from run-time errors and logic errors."],
+    ["The logical NOT operator", "The ! operator"],
+]
+GOOD_SPLITS = [
+    ["The method reads a line of input from the keyboard.", "The method returns a String."],
+    ["Interior cells have eight neighbors.", "Cells on edges and corners have fewer neighbors."],
+    ["BigInteger can represent arbitrarily large integers.", "Its capacity is limited only by memory and processing speed."],
+]
+
+
+@pytest.mark.parametrize("correct", REWORDED_BY_WORDS)
+def test_rewording_by_words_is_refused(correct):
+    assert generator.content_word_overlap(*correct) >= generator.REWORDING_WORD_OVERLAP
+    assert two_correct_options(make_lo(), correct, WRONG) is None
+
+
+@pytest.mark.parametrize("correct", GOOD_SPLITS)
+def test_good_splits_are_kept(correct, similarity):
+    similarity[0] = 0.65  # MiniLM gave these 0.53-0.65 in run 6
+    options, indices, _ = two_correct_options(make_lo(), correct, WRONG)
+    assert sorted(options[i] for i in indices) == sorted(correct)
+
+
+def test_rewording_by_similarity_is_refused(similarity):
+    synonyms = ["The nested loop approach is less efficient.", "The nested loop approach has lower efficiency."]
+    assert generator.content_word_overlap(*synonyms) < generator.REWORDING_WORD_OVERLAP  # words alone miss it
+    similarity[0] = generator.REWORDING_SIMILARITY
+    assert two_correct_options(make_lo(), synonyms, WRONG) is None
+    similarity[0] = generator.REWORDING_SIMILARITY - 0.01
+    assert two_correct_options(make_lo(), synonyms, WRONG) is not None
+
+
+def test_failing_similarity_only_skips_that_check(monkeypatch):
+    def broken(a, b):
+        raise RuntimeError("embedding API down")
+    monkeypatch.setattr(generator, "text_similarity", broken)
+    assert generator.is_rewording(*REWORDED_BY_WORDS[0]) is True  # the word check still works
+    assert generator.is_rewording(*GOOD_SPLITS[0]) is False
+
+
+def test_refused_split_falls_back_to_one_correct_option(llm, monkeypatch):
+    calls, answers = llm
+    monkeypatch.setattr(generator, "wants_two_correct", lambda lo, share: True)
+    los = [make_lo(1), make_lo(2), make_lo(3)]
+    answers.append([
+        {"lo": 1, "correct": REWORDED_BY_WORDS[0], "distractors": WRONG},                 # 2 distractors
+        {"lo": 2, "correct": REWORDED_BY_WORDS[0], "distractors": WRONG + ["a third"]},   # 3 distractors
+        {"lo": 3, "correct": REWORDED_BY_WORDS[0], "distractors": [WRONG[0], WRONG[0]]},  # 1 usable distractor
+    ])
+    generate_mc_variants_batch(los, two_correct_share=1.0)
+
+    first, second, third = los
+    assert "mc_correct_indices" not in first and sorted(first["mc_options"]) == sorted([first["answer"]] + WRONG)
+    assert first["mc_options"][first["mc_correct_index"]] == first["answer"]
+    assert "mc_correct_indices" not in second and len(second["mc_options"]) == 4  # original 3 distractors used
+    assert second["mc_options"][second["mc_correct_index"]] == second["answer"]
+    assert "mc_options" not in third  # too few distractors: no choice question, as before
 
 
 def test_batch_with_two_correct_los(llm, monkeypatch):

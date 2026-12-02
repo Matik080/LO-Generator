@@ -265,7 +265,13 @@ Pri testovaní (generovanie 6, `thinkjava2.pdf`, model Gemma na serveri FIIT) ma
 
 Príčina: dve správne možnosti vznikajú od 26. 11. priamo v kroku MC variantov (`lo/generator.py`, `two_correct_options`). Kontrola tam odmietne iba dve rovnaké texty. Kontrola preformulovania (prekryv slov ≥ 0,6) bola v pôvodnom samostatnom kroku `questions/multi_correct.py`, ktorý sa vtedy zmazal. Prompt bol ladený iba na modeloch na Groq.
 
-Riešenie v `two_correct_options`: ak dve správne možnosti hovoria to isté, LO dostane jednu správnu možnosť ako bez tejto funkcie. Rovnaký obsah = prekryv slov (bez stop slov) aspoň 0,6 v ktoromkoľvek smere alebo podobnosť MiniLM nad prahom (zachytí synonymá ako „separate“ / „distinct“, „NOT“ / „!“). Prah MiniLM sa určí na dvojiciach z behu 6 (dobré rozdelenie odpovede vs. preformulovanie). Kým úloha nie je hotová, dá sa funkcia vypnúť: `LOGEN_TWO_CORRECT_SHARE=0`.
+Riešenie v `two_correct_options`: ak dve správne možnosti hovoria to isté, LO dostane jednu správnu možnosť ako bez tejto funkcie. Kým úloha nie je hotová, dá sa funkcia vypnúť: `LOGEN_TWO_CORRECT_SHARE=0`.
+
+**Hotové (2. 12. 2026, necommitnuté):** `lo/generator.py` `is_rewording`: dve správne možnosti sa odmietnu, ak (1) kratšia z nich má aspoň 75 % obsahových slov (bez stop slov NLTK) spoločných s druhou (`REWORDING_WORD_OVERLAP`), alebo (2) podobnosť MiniLM je aspoň 0,85 (`REWORDING_SIMILARITY`, lokálny model, bez volania LLM). Prahy určené na 154 dvojiciach z behu 6: odmietnutie dobrého rozdelenia stojí iba druhú správnu možnosť, ponechanie preformulovania dáva zlú otázku, preto prahy uprednostňujú odmietnutie. Pôvodné pravidlo (prekryv slov ≥ 0,6 so stop slovami) odmietalo aj dobré rozdelenia krátkych viet s rovnakým podmetom. Ak sa podobnosť MiniLM nedá vypočítať, platí iba kontrola slov.
+
+Náhrada pri odmietnutí: ak LLM napísal aspoň 3 nesprávne možnosti, použijú sa (4 možnosti, 1 správna); ak iba 2 (bežné pri `[TWO CORRECT]`), vznikne otázka s 3 možnosťami a 1 správnou (v reporte varovanie `choice_options_unavailable`). Predtým takýto LO nedostal žiadne možnosti a stal sa z neho potichu `open`.
+
+Výsledok na behu 6 (bez LLM): odmietnutých 65 zo 154 (49 podľa slov, 16 iba podľa MiniLM), ponechaných 89. Zachytené napr. „separate“ / „distinct“, „logical NOT“ / „!“, „less efficient“ / „lower efficiency“, „individual“ / „single character“. Sporné odmietnutie: „cannot be accessed from other classes“ / „can be accessed from within the class“. Tesne ponechané: „set to zero“ / „initialized to zero“ (MiniLM 0,847; prah 0,84 by odmietol aj dobré rozdelenie „range 255 (lightest)“ / „range 0 (darkest)“, 0,84). Testy: `tests/test_two_correct.py` (8 nových prípadov s dvojicami z behu 6), všetkých 439 testov prechádza, snapshot `c_memory` sa nezmenil. Zostáva: jeden beh na Groq a jeden na serveri FIIT (posledné kritérium).
 
 Akceptačné kritériá:
 
