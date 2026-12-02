@@ -439,7 +439,9 @@ def wants_two_correct(lo, share):
 # Refusing a good split only costs a second correct option; keeping a rewording makes a bad question,
 # so the limits lean towards refusing (0.85 instead of 0.90 refuses a few more rewordings and the debatable
 # complementary pair "cannot be accessed from other classes" / "can be accessed from within the class").
-# Run 6 result: 65 of 154 refused. Still kept just below the limit: "set to zero" / "initialized to zero"
+# A third check, adds_nothing_new (one option repeats only the question / the other option), catches what
+# both limits miss. Run 6 result: 75 of 154 refused (word overlap 49, adds nothing new 10, MiniLM only 16).
+# Still kept just below the limit: "set to zero" / "initialized to zero"
 # (0.847); 0.84 would refuse it but also the good split "range 255 (lightest)" / "range 0 (darkest)" (0.84).
 # The old rule (word overlap >= 0.6 with stop words) refused good splits of short sentences with the same
 # subject ("The method reads a line …" / "The method returns a String.").
@@ -449,8 +451,7 @@ REWORDING_SIMILARITY = 0.85
 
 def content_word_overlap(a, b):
     """Share of the content words of the shorter text that the other text also has (0-1)."""
-    words_a = {t for t in tokenize(a) if t not in STOPWORDS}
-    words_b = {t for t in tokenize(b) if t not in STOPWORDS}
+    words_a, words_b = content_words(a), content_words(b)
     if not words_a or not words_b:
         return 0.0
     return len(words_a & words_b) / min(len(words_a), len(words_b))
@@ -462,10 +463,27 @@ def text_similarity(a, b):
     return semantic_similarity(a, b)
 
 
-def is_rewording(a, b, similarity=None):
-    """True when two correct options state the same fact (see REWORDING_WORD_OVERLAP / _SIMILARITY).
-    `similarity(a, b)` is MiniLM by default; None-safe: a failing model only skips the second check."""
-    if content_word_overlap(a, b) >= REWORDING_WORD_OVERLAP:
+def content_words(text):
+    return {t for t in tokenize(text) if t not in STOPWORDS}
+
+
+def adds_nothing_new(a, b, question=""):
+    """True when one of the two options has no content word that is not already in the question or in the
+    other option: it only restates them, so it is no separate fact. Found in generation 7 (2026-12-02):
+    "… there is only one copy of a class variable." for "Why does a class variable … maintain only one
+    copy …?", "An off-by-one error has occurred." / "An off-by-one error is the mistake."; on run 6 it
+    also catches giveaways that repeat the question ("Hardware includes components such as CPUs, RAM, and
+    hard disks." for "Which category … includes CPUs, RAM, and hard disks?"). Requiring 2 new words
+    would refuse good splits ("named sequence" / "sequence of statements"), so 1 is the limit."""
+    words_q, words_a, words_b = content_words(question), content_words(a), content_words(b)
+    return not (words_a - words_q - words_b) or not (words_b - words_q - words_a)
+
+
+def is_rewording(a, b, similarity=None, question=""):
+    """True when two correct options state the same fact (see REWORDING_WORD_OVERLAP / _SIMILARITY) or one
+    of them adds nothing to the question and the other option (adds_nothing_new).
+    `similarity(a, b)` is MiniLM by default; a failing model only skips that check."""
+    if content_word_overlap(a, b) >= REWORDING_WORD_OVERLAP or adds_nothing_new(a, b, question):
         return True
     try:
         return (similarity or text_similarity)(a, b) >= REWORDING_SIMILARITY
@@ -484,7 +502,7 @@ def two_correct_options(lo, correct, distractors, similarity=None):
     distractors = [d.strip() for d in distractors if isinstance(d, str) and d.strip()]
     if len(correct) != 2 or len(distractors) < 2 or correct[0].lower() == correct[1].lower():
         return None
-    if is_rewording(correct[0], correct[1], similarity):
+    if is_rewording(correct[0], correct[1], similarity, lo.get("question", "")):
         return None
     options = correct + distractors[:2]
     if len({o.lower() for o in options}) < len(options):

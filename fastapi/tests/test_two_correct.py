@@ -100,6 +100,35 @@ def test_rewording_by_similarity_is_refused(similarity):
     assert two_correct_options(make_lo(), synonyms, WRONG) is not None
 
 
+# (question, correct options) from generation 7 and run 6: one option only restates the question / the other
+RESTATEMENTS = [
+    ("Why does a class variable, which is declared within a class as static, maintain only one copy even when "
+     "multiple objects are created?",
+     ["Because it is declared as static, there is only one copy regardless of the number of objects.",
+      "Because it is declared as static, there is only one copy of a class variable."]),
+    ("A programmer writes a loop that iterates one time too many when processing a list. What specific "
+     "programming mistake has occurred?",
+     ["An off-by-one error has occurred.", "An off-by-one error is the mistake."]),
+    ("What is the requirement for the list of items when using Binary Search to find an item?",
+     ["The list must be a sorted list.", "The list must be a list of items."]),
+]
+
+
+@pytest.mark.parametrize("question, correct", RESTATEMENTS)
+def test_option_that_adds_nothing_new_is_refused(question, correct, similarity):
+    similarity[0] = 0.74  # MiniLM and word overlap alone let the first one through (0.74 / 0.67)
+    assert generator.adds_nothing_new(*correct, question)
+    assert two_correct_options(make_lo(question=question), correct, WRONG) is None
+
+
+def test_good_split_adds_something_new_to_the_question(similarity):
+    question = "What are the roles of the CPU and the RAM in a computer?"
+    correct = ["Processors (CPUs) are used for calculations.", "Memory (RAM) is used for temporary information storage."]
+    similarity[0] = 0.6
+    assert not generator.adds_nothing_new(*correct, question)
+    assert two_correct_options(make_lo(question=question), correct, WRONG) is not None
+
+
 def test_failing_similarity_only_skips_that_check(monkeypatch):
     def broken(a, b):
         raise RuntimeError("embedding API down")
