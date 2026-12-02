@@ -173,6 +173,19 @@ def test_batch_with_two_correct_los(llm, monkeypatch):
     prompt = calls[0]
     assert prompt.count("[TWO CORRECT]") == 3  # LO 1, LO 3 and the instructions
     assert '{"lo": <n>, "correct": [' in prompt
+    assert "If it states only ONE fact, do not split it" in prompt  # the LLM may decline
+    assert "Never cut one sentence into two parts" in prompt and "Bad splits" in prompt
+
+
+def test_declined_split_gets_the_normal_four_options(llm, monkeypatch):
+    """A [TWO CORRECT] LO whose answer is one fact comes back like any other LO (3 distractors)."""
+    calls, answers = llm
+    monkeypatch.setattr(generator, "wants_two_correct", lambda lo, share: True)
+    lo = make_lo(1)
+    answers.append([{"lo": 1, "distractors": ["w1", "w2", "w3"]}])
+    generate_mc_variants_batch([lo], two_correct_share=1.0)
+    assert "mc_correct_indices" not in lo and len(lo["mc_options"]) == 4
+    assert lo["mc_options"][lo["mc_correct_index"]] == lo["answer"]
 
 
 def test_batch_without_two_correct_los_keeps_the_old_prompt(llm):

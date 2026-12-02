@@ -242,9 +242,9 @@
    "source_page": 1,
    "mc_options": [
     "A pointer is a variable that stores the memory address of another variable, whereas a standard variable typically stores the data value itself.",
-    "A pointer is a variable that stores a copy of another variable, whereas a standard variable typically stores the data value itself.",
-    "A pointer is a variable that stores the name of another variable, whereas a standard variable typically stores the data value itself.",
-    "A pointer is a variable that stores the size in bytes of another variable, whereas a standard variable typically stores the data value itself."
+    "A pointer is a variable that stores the offset of another variable relative to the stack pointer, whereas a standard variable typically stores the data value itself.",
+    "A pointer is a variable that stores a reference count to another variable, whereas a standard variable typically stores the data value itself.",
+    "A pointer is a variable that stores the size of the memory block allocated for another variable, whereas a standard variable stores the data value itself."
    ],
    "mc_correct_index": 0,
    "anchor": "pointer",
@@ -274,16 +274,11 @@
    "source_title": "c_memory.html",
    "source_page": 1,
    "mc_options": [
-    "It is a binary operator that requires two operands.",
-    "It returns the value stored at the address of its operand.",
-    "It is a unary operator that operates on a single operand.",
-    "It returns the memory address of its operand."
+    "The unary operator & increments the value of its operand by one.",
+    "It returns the address of its operand.",
+    "The unary operator & returns the value stored at the memory address of its operand."
    ],
-   "mc_correct_indices": [
-    2,
-    3
-   ],
-   "mc_correct_index": 2,
+   "mc_correct_index": 1,
    "anchor": "applied",
    "prerequisite_ids": [],
    "generated_name": "Unary Address Operator Function",
@@ -315,21 +310,16 @@
    "source_title": "c_memory.html",
    "source_page": 1,
    "mc_options": [
-    "It provides access to the address of the pointer itself.",
-    "It increments the pointer.",
-    "It provides access to the value stored at that address.",
-    "It dereferences the pointer."
+    "It dereferences the pointer, providing access to the value stored at that address.",
+    "The unary operator * checks if the pointer is null and returns a boolean value.",
+    "The unary operator * increments the pointer to point to the next memory location."
    ],
-   "mc_correct_indices": [
-    2,
-    3
-   ],
-   "mc_correct_index": 3,
+   "mc_correct_index": 0,
    "anchor": "pointer",
    "prerequisite_ids": [
     "1fd448b1"
    ],
-   "generated_name": "Pointer Dereference Operator Operation",
+   "generated_name": "Pointer Dereference Operation and Access",
    "time_to_handle": 30,
    "time_to_explain": 30
   },
@@ -354,9 +344,9 @@
    "source_title": "c_memory.html",
    "source_page": 1,
    "mc_options": [
-    "It results in a null pointer exception.",
+    "It results in a runtime exception being thrown.",
     "It results in undefined behaviour.",
-    "It results in a segmentation fault.",
+    "It results in a segmentation fault immediately.",
     "It results in a compile-time error."
    ],
    "mc_correct_index": 1,
@@ -366,52 +356,7 @@
    ],
    "generated_name": "Null Pointer Dereference Consequence",
    "time_to_handle": 20,
-   "time_to_explain": 30
-  },
-  {
-   "question": "In the C programming language, what specific memory region does the function declared in stdlib.h target when reserving a block of bytes, and what does it return to the caller?",
-   "answer": "It targets the heap and returns a pointer to the start of the allocated block.",
-   "expected_output": null,
-   "hint": "Consider the dynamic memory area distinct from the stack and the specific data type returned by allocation functions. [Source: c_memory.html, p. 2]",
-   "source_statement": "The function malloc, declared in stdlib.h, allocates a block of memory of the requested size in bytes on the heap and returns a pointer to the start of that block.",
-   "type": "definition",
-   "id": "1e3de2e2",
-   "keywords": [
-    "declared",
-    "pointer",
-    "allocated",
-    "return",
-    "specific",
-    "targets",
-    "caller",
-    "stdlib",
-    "heap",
-    "block",
-    "programming",
-    "region",
-    "language",
-    "memory",
-    "start",
-    "target",
-    "function",
-    "reserving",
-    "bytes",
-    "returns"
-   ],
-   "source_title": "c_memory.html",
-   "source_page": 2,
-   "mc_options": [
-    "It targets the heap and returns a pointer to the start of the allocated block.",
-    "It targets the stack and returns the size of the allocated block in bytes.",
-    "It targets the global data segment and returns a boolean indicating success.",
-    "It targets the static memory region and returns an integer offset to the block."
-   ],
-   "mc_correct_index": 0,
-   "anchor": "pointer",
-   "prerequisite_ids": [],
-   "generated_name": "Heap Allocation Region And Return",
-   "time_to_handle": 45,
-   "time_to_explain": 40
+   "time_to_explain": 25
   },
   {
    "question": "Why is it mandatory to verify the return value of the memory allocation function before using the pointer it provides?",
@@ -444,10 +389,10 @@
    "source_title": "c_memory.html",
    "source_page": 2,
    "mc_options": [
-    "If the allocation fails, the function returns NULL.",
-    "Using this value without checking triggers a segmentation fault immediately.",
-    "Using this value without checking leads to undefined behavior.",
-    "If the allocation fails, the function returns a negative integer."
+    "The allocation function returns NULL if the request cannot be satisfied.",
+    "Dereferencing a NULL pointer automatically triggers a system reboot.",
+    "Dereferencing a NULL pointer results in undefined behavior.",
+    "The allocation function throws an exception if the request cannot be satisfied."
    ],
    "mc_correct_indices": [
     0,
@@ -459,7 +404,7 @@
     "1e3de2e2",
     "1fd448b1"
    ],
-   "generated_name": "Allocation Return Value Verification",
+   "generated_name": "Memory Allocation Return Value Check",
    "time_to_handle": 45,
    "time_to_explain": 45
   },
@@ -499,10 +444,10 @@
    "source_title": "c_memory.html",
    "source_page": 2,
    "mc_options": [
-    "The values are indeterminate or garbage.",
-    "The values are set to the maximum integer value.",
-    "The data is not initialized.",
-    "The data is initialized to zero by default."
+    "The standard heap allocation function does not initialize the allocated memory.",
+    "The standard heap allocation function fills the memory with the value 1.",
+    "The memory block contains indeterminate values from previous usage.",
+    "The memory block is automatically filled with zeros by the operating system."
    ],
    "mc_correct_indices": [
     0,
@@ -514,8 +459,8 @@
     "74d7af26",
     "1e3de2e2"
    ],
-   "generated_name": "Uninitialized Heap Memory Contents",
-   "time_to_handle": 30,
+   "generated_name": "Uninitialized Heap Memory Data State",
+   "time_to_handle": 40,
    "time_to_explain": 40
   },
   {
@@ -549,15 +494,17 @@
    "source_title": "c_memory.html",
    "source_page": 2,
    "mc_options": [
-    "It leaves the memory uninitialized, whereas standard allocation sets all bytes to zero.",
-    "It fills the memory with a specific pattern, whereas standard allocation leaves it as garbage.",
-    "It sets all of its bytes to one, whereas standard allocation does not initialize the memory.",
+    "It allocates memory on the stack, whereas standard allocation uses the heap.",
+    "It returns a void pointer, whereas standard allocation returns a specific type.",
+    "It initializes the memory to the value 1, whereas standard allocation leaves it random.",
     "It sets all of its bytes to zero, whereas standard allocation does not initialize the memory."
    ],
    "mc_correct_index": 3,
    "anchor": "initialize",
-   "prerequisite_ids": [],
-   "generated_name": "Zeroed Allocation Versus Standard Heap",
+   "prerequisite_ids": [
+    "1e3de2e2"
+   ],
+   "generated_name": "Array Allocation Initialization Behavior",
    "time_to_handle": 45,
    "time_to_explain": 45
   },
@@ -593,18 +540,18 @@
    "source_title": "c_memory.html",
    "source_page": 3,
    "mc_options": [
-    "The memory is reused by the operating system, causing a buffer overflow in other variables.",
+    "The allocated memory is reused by the next allocation request without explicit release.",
     "The memory is not freed, leading to a memory leak where the allocated block remains reserved and unavailable for other uses.",
-    "The memory is freed immediately, leading to a dangling pointer if accessed again.",
-    "The memory is automatically reclaimed by the garbage collector when the program exits."
+    "The program crashes immediately with a segmentation fault due to invalid access.",
+    "The memory is automatically reclaimed by the garbage collector at the end of the function scope."
    ],
    "mc_correct_index": 1,
    "anchor": "freed",
    "prerequisite_ids": [
     "1e3de2e2"
    ],
-   "generated_name": "Unreleased Heap Memory Consequence",
-   "time_to_handle": 45,
+   "generated_name": "Heap Memory Leak Consequence",
+   "time_to_handle": 40,
    "time_to_explain": 45
   },
   {
@@ -651,7 +598,7 @@
    "mc_correct_index": 3,
    "anchor": "rather",
    "prerequisite_ids": [],
-   "generated_name": "Memory Leak Definition And Impact",
+   "generated_name": "Memory Leak Definition and Cause",
    "time_to_handle": 45,
    "time_to_explain": 45
   },
@@ -697,8 +644,8 @@
    "anchor": "pointer",
    "prerequisite_ids": [],
    "generated_name": "Dangling Pointer State After Deallocation",
-   "time_to_handle": 45,
-   "time_to_explain": 30
+   "time_to_handle": 50,
+   "time_to_explain": 50
   },
   {
    "question": "What is the significance of the program's behavior when a dangling pointer is used or when the free function is called twice on the same memory block?",
@@ -750,9 +697,65 @@
     "2fe16f5c",
     "1fd448b1"
    ],
-   "generated_name": "Undefined Behavior From Invalid Pointers",
-   "time_to_handle": 30,
-   "time_to_explain": 45
+   "generated_name": "Dangling Pointer Undefined Behavior Consequences",
+   "time_to_handle": 45,
+   "time_to_explain": 35
+  },
+  {
+   "question": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
+   "answer": "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns a pointer to the start of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
+   "expected_output": null,
+   "hint": "Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function. [Source: c_memory.html, p. 2]",
+   "source_statement": "The function malloc, declared in stdlib.h, allocates a block of memory of the requested size in bytes on the heap and returns a pointer to the start of that block.",
+   "type": "definition",
+   "id": "1e3de2e2",
+   "keywords": [
+    "declared",
+    "rather",
+    "pointer",
+    "allocated",
+    "size",
+    "takes",
+    "reserves",
+    "caller",
+    "stack",
+    "allocates",
+    "lifetime",
+    "allowing",
+    "stdlib",
+    "heap",
+    "block",
+    "returned",
+    "manage",
+    "requested",
+    "malloc",
+    "terms",
+    "manually",
+    "allocation",
+    "memory",
+    "obtained",
+    "programmer",
+    "start",
+    "automatic",
+    "function",
+    "differ",
+    "bytes",
+    "returns"
+   ],
+   "source_title": "c_memory.html",
+   "source_page": 2,
+   "mc_options": [
+    "malloc allocates memory on the heap rather than the stack. It takes a requested size in elements, reserves that block of heap memory, and returns a void pointer to the end of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
+    "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns the integer address of the start of that allocated block, requiring the programmer to cast it to a pointer before use.",
+    "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns a pointer to the start of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
+    "malloc allocates memory on the stack rather than the heap. It takes a requested size in bytes, reserves that block of stack memory, and returns a reference to the start of that allocated block, allowing the compiler to manage the memory's lifetime automatically."
+   ],
+   "mc_correct_index": 2,
+   "anchor": "malloc",
+   "prerequisite_ids": [],
+   "generated_name": "Malloc Heap Allocation Versus Stack",
+   "time_to_handle": 60,
+   "time_to_explain": 50
   },
   {
    "question": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
@@ -790,7 +793,7 @@
    "prerequisite_ids": [
     "1fd448b1"
    ],
-   "generated_name": "Null Pointer Assignment For Safety",
+   "generated_name": "Null Pointer Assignment Necessity",
    "time_to_handle": 30,
    "time_to_explain": 30
   }
@@ -802,26 +805,15 @@
     0,
     2,
     4,
-    5
-   ],
-   "description": "Explain the complete lifecycle of a heap-allocated variable, describing how malloc provides access to memory, how the dereference operator interacts with the returned pointer, and why checking for NULL is essential before using the allocated block.",
-   "name": "Heap Allocation Lifecycle",
-   "hint": "Trace the flow from the malloc call to accessing the value, noting the role of the address and the potential failure state.",
-   "time_to_handle": 180,
-   "time_to_explain": 120
-  },
-  {
-   "anchor": "pointer",
-   "lo_indices": [
+    9,
     10,
-    11,
     12
    ],
-   "description": "Describe the risks associated with memory deallocation by explaining what happens to a pointer after free is called, why using it or freeing it again leads to undefined behaviour, and what specific action should be taken to keep the pointer safe.",
-   "name": "Managing Dangling Pointers",
-   "hint": "Focus on the state of the pointer after the memory is released and the consequences of ignoring that state.",
-   "time_to_handle": 150,
-   "time_to_explain": 90
+   "description": "Explain the complete lifecycle of a dynamically allocated memory block, starting from allocation with malloc, through safe usage with dereferencing, to deallocation with free. In your explanation, describe why the return value of malloc must be checked, what happens to the pointer variable after free is called, and why using that pointer afterwards or setting it to NULL are important for avoiding undefined behaviour.",
+   "name": "Dynamic Memory Lifecycle Analysis",
+   "hint": "Trace the state of the pointer variable at each step: before allocation, after successful allocation, after dereferencing, after free, and after setting to NULL.",
+   "time_to_handle": 300,
+   "time_to_explain": 180
   }
  ],
  "split": {
@@ -833,17 +825,17 @@
      2,
      12,
      3,
+     11,
      4,
+     6,
      5,
      7,
-     6,
      8,
      9,
-     10,
-     11
+     10
     ],
-    "title": "Pointers, Heap Allocation, and Memory Safety",
-    "description": "Students learn how pointers differ from standard variables, including address and dereference operators. They explore heap allocation, memory leaks, dangling pointers, and the consequences of invalid pointer usage."
+    "title": "Pointers, Memory Allocation, and Safety",
+    "description": "Students learn the differences between pointers and standard variables, including address and dereference operations. They explore heap memory allocation with malloc, initialization behavior, and the critical importance of checking return values, handling null pointers, and preventing memory leaks and dangling pointer errors."
    }
   ],
   "lo_topics": [
@@ -853,12 +845,12 @@
    "pointer",
    "pointer",
    "pointer",
+   "malloc",
    "pointer",
    "pointer",
    "pointer",
    "pointer",
-   "pointer",
-   "pointer",
+   "malloc",
    "pointer"
   ],
   "lo_topic_ids": [
@@ -868,12 +860,12 @@
    0,
    0,
    0,
+   2,
    0,
    0,
    0,
    0,
-   0,
-   0,
+   2,
    0
   ],
   "document_topics": [
@@ -901,6 +893,10 @@
   [
    "1e3de2e2",
    "6af8c7ab"
+  ],
+  [
+   "1e3de2e2",
+   "74d7af26"
   ],
   [
    "1fd448b1",
@@ -959,15 +955,15 @@
         "is_correct": true
        },
        {
-        "text": "A pointer is a variable that stores a copy of another variable, whereas a standard variable typically stores the data value itself.",
+        "text": "A pointer is a variable that stores the offset of another variable relative to the stack pointer, whereas a standard variable typically stores the data value itself.",
         "is_correct": false
        },
        {
-        "text": "A pointer is a variable that stores the name of another variable, whereas a standard variable typically stores the data value itself.",
+        "text": "A pointer is a variable that stores a reference count to another variable, whereas a standard variable typically stores the data value itself.",
         "is_correct": false
        },
        {
-        "text": "A pointer is a variable that stores the size in bytes of another variable, whereas a standard variable typically stores the data value itself.",
+        "text": "A pointer is a variable that stores the size of the memory block allocated for another variable, whereas a standard variable stores the data value itself.",
         "is_correct": false
        }
       ]
@@ -990,25 +986,21 @@
       ],
       "choices": [
        {
-        "text": "It is a binary operator that requires two operands.",
+        "text": "The unary operator & increments the value of its operand by one.",
         "is_correct": false
        },
        {
-        "text": "It returns the value stored at the address of its operand.",
-        "is_correct": false
-       },
-       {
-        "text": "It is a unary operator that operates on a single operand.",
+        "text": "It returns the address of its operand.",
         "is_correct": true
        },
        {
-        "text": "It returns the memory address of its operand.",
+        "text": "The unary operator & returns the value stored at the memory address of its operand.",
         "is_correct": false
        }
       ]
      },
      {
-      "name": "[c_memory.html] Pointer Dereference Operator Operation",
+      "name": "[c_memory.html] Pointer Dereference Operation and Access",
       "description": "What operation does the unary operator * perform on a pointer, and what does it provide access to?",
       "type": "choice",
       "time_to_handle": 30,
@@ -1025,20 +1017,16 @@
       ],
       "choices": [
        {
-        "text": "It provides access to the address of the pointer itself.",
-        "is_correct": false
-       },
-       {
-        "text": "It increments the pointer.",
-        "is_correct": false
-       },
-       {
-        "text": "It provides access to the value stored at that address.",
-        "is_correct": false
-       },
-       {
-        "text": "It dereferences the pointer.",
+        "text": "It dereferences the pointer, providing access to the value stored at that address.",
         "is_correct": true
+       },
+       {
+        "text": "The unary operator * checks if the pointer is null and returns a boolean value.",
+        "is_correct": false
+       },
+       {
+        "text": "The unary operator * increments the pointer to point to the next memory location.",
+        "is_correct": false
        }
       ]
      },
@@ -1047,7 +1035,7 @@
       "description": "What is the consequence of attempting to dereference a NULL pointer?",
       "type": "choice",
       "time_to_handle": 20,
-      "time_to_explain": 30,
+      "time_to_explain": 25,
       "hints": [
        {
         "name": "Hint",
@@ -1060,7 +1048,7 @@
       ],
       "choices": [
        {
-        "text": "It results in a null pointer exception.",
+        "text": "It results in a runtime exception being thrown.",
         "is_correct": false
        },
        {
@@ -1068,7 +1056,7 @@
         "is_correct": true
        },
        {
-        "text": "It results in a segmentation fault.",
+        "text": "It results in a segmentation fault immediately.",
         "is_correct": false
        },
        {
@@ -1078,42 +1066,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Heap Allocation Region And Return",
-      "description": "In the C programming language, what specific memory region does the function declared in stdlib.h target when reserving a block of bytes, and what does it return to the caller?",
-      "type": "choice",
-      "time_to_handle": 45,
-      "time_to_explain": 40,
-      "hints": [
-       {
-        "name": "Hint",
-        "url": "<p>Consider the dynamic memory area distinct from the stack and the specific data type returned by allocation functions</p>"
-       },
-       {
-        "name": "Source",
-        "url": "<p>[Source:c_memory.html]</p>"
-       }
-      ],
-      "choices": [
-       {
-        "text": "It targets the heap and returns a pointer to the start of the allocated block.",
-        "is_correct": true
-       },
-       {
-        "text": "It targets the stack and returns the size of the allocated block in bytes.",
-        "is_correct": false
-       },
-       {
-        "text": "It targets the global data segment and returns a boolean indicating success.",
-        "is_correct": false
-       },
-       {
-        "text": "It targets the static memory region and returns an integer offset to the block.",
-        "is_correct": false
-       }
-      ]
-     },
-     {
-      "name": "[c_memory.html] Allocation Return Value Verification",
+      "name": "[c_memory.html] Memory Allocation Return Value Check",
       "description": "Why is it mandatory to verify the return value of the memory allocation function before using the pointer it provides?",
       "type": "choice",
       "time_to_handle": 45,
@@ -1130,28 +1083,28 @@
       ],
       "choices": [
        {
-        "text": "If the allocation fails, the function returns NULL.",
+        "text": "The allocation function returns NULL if the request cannot be satisfied.",
         "is_correct": true
        },
        {
-        "text": "Using this value without checking triggers a segmentation fault immediately.",
+        "text": "Dereferencing a NULL pointer automatically triggers a system reboot.",
         "is_correct": false
        },
        {
-        "text": "Using this value without checking leads to undefined behavior.",
+        "text": "Dereferencing a NULL pointer results in undefined behavior.",
         "is_correct": false
        },
        {
-        "text": "If the allocation fails, the function returns a negative integer.",
+        "text": "The allocation function throws an exception if the request cannot be satisfied.",
         "is_correct": false
        }
       ]
      },
      {
-      "name": "[c_memory.html] Uninitialized Heap Memory Contents",
+      "name": "[c_memory.html] Uninitialized Heap Memory Data State",
       "description": "If a program allocates memory using the standard heap allocation function and immediately reads the contents of that memory block without writing to it first, what can be said about the data retrieved?",
       "type": "choice",
-      "time_to_handle": 30,
+      "time_to_handle": 40,
       "time_to_explain": 40,
       "hints": [
        {
@@ -1165,25 +1118,25 @@
       ],
       "choices": [
        {
-        "text": "The values are indeterminate or garbage.",
+        "text": "The standard heap allocation function does not initialize the allocated memory.",
         "is_correct": false
        },
        {
-        "text": "The values are set to the maximum integer value.",
+        "text": "The standard heap allocation function fills the memory with the value 1.",
         "is_correct": false
        },
        {
-        "text": "The data is not initialized.",
+        "text": "The memory block contains indeterminate values from previous usage.",
         "is_correct": true
        },
        {
-        "text": "The data is initialized to zero by default.",
+        "text": "The memory block is automatically filled with zeros by the operating system.",
         "is_correct": false
        }
       ]
      },
      {
-      "name": "[c_memory.html] Zeroed Allocation Versus Standard Heap",
+      "name": "[c_memory.html] Array Allocation Initialization Behavior",
       "description": "How does the behavior of the function that allocates memory for an array differ from standard heap allocation regarding the initial state of the allocated bytes?",
       "type": "choice",
       "time_to_handle": 45,
@@ -1200,15 +1153,15 @@
       ],
       "choices": [
        {
-        "text": "It leaves the memory uninitialized, whereas standard allocation sets all bytes to zero.",
+        "text": "It allocates memory on the stack, whereas standard allocation uses the heap.",
         "is_correct": false
        },
        {
-        "text": "It fills the memory with a specific pattern, whereas standard allocation leaves it as garbage.",
+        "text": "It returns a void pointer, whereas standard allocation returns a specific type.",
         "is_correct": false
        },
        {
-        "text": "It sets all of its bytes to one, whereas standard allocation does not initialize the memory.",
+        "text": "It initializes the memory to the value 1, whereas standard allocation leaves it random.",
         "is_correct": false
        },
        {
@@ -1218,10 +1171,10 @@
       ]
      },
      {
-      "name": "[c_memory.html] Unreleased Heap Memory Consequence",
+      "name": "[c_memory.html] Heap Memory Leak Consequence",
       "description": "What is the consequence for program memory management if a block allocated with heap allocation functions is not released when it is no longer needed?",
       "type": "choice",
-      "time_to_handle": 45,
+      "time_to_handle": 40,
       "time_to_explain": 45,
       "hints": [
        {
@@ -1235,7 +1188,7 @@
       ],
       "choices": [
        {
-        "text": "The memory is reused by the operating system, causing a buffer overflow in other variables.",
+        "text": "The allocated memory is reused by the next allocation request without explicit release.",
         "is_correct": false
        },
        {
@@ -1243,17 +1196,17 @@
         "is_correct": true
        },
        {
-        "text": "The memory is freed immediately, leading to a dangling pointer if accessed again.",
+        "text": "The program crashes immediately with a segmentation fault due to invalid access.",
         "is_correct": false
        },
        {
-        "text": "The memory is automatically reclaimed by the garbage collector when the program exits.",
+        "text": "The memory is automatically reclaimed by the garbage collector at the end of the function scope.",
         "is_correct": false
        }
       ]
      },
      {
-      "name": "[c_memory.html] Memory Leak Definition And Impact",
+      "name": "[c_memory.html] Memory Leak Definition and Cause",
       "description": "In the context of memory management, why is the state where allocated memory is never released considered a specific type of error rather than just a temporary condition?",
       "type": "choice",
       "time_to_handle": 45,
@@ -1291,8 +1244,8 @@
       "name": "[c_memory.html] Dangling Pointer State After Deallocation",
       "description": "Why does a pointer variable retain its previous value after the memory it pointed to has been deallocated, and what is the specific term for this state?",
       "type": "choice",
-      "time_to_handle": 45,
-      "time_to_explain": 30,
+      "time_to_handle": 50,
+      "time_to_explain": 50,
       "hints": [
        {
         "name": "Hint",
@@ -1323,11 +1276,11 @@
       ]
      },
      {
-      "name": "[c_memory.html] Undefined Behavior From Invalid Pointers",
+      "name": "[c_memory.html] Dangling Pointer Undefined Behavior Consequences",
       "description": "What is the significance of the program's behavior when a dangling pointer is used or when the free function is called twice on the same memory block?",
       "type": "choice",
-      "time_to_handle": 30,
-      "time_to_explain": 45,
+      "time_to_handle": 45,
+      "time_to_explain": 35,
       "hints": [
        {
         "name": "Hint",
@@ -1358,7 +1311,42 @@
       ]
      },
      {
-      "name": "[c_memory.html] Null Pointer Assignment For Safety",
+      "name": "[c_memory.html] Malloc Heap Allocation Versus Stack",
+      "description": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
+      "type": "choice",
+      "time_to_handle": 60,
+      "time_to_explain": 50,
+      "hints": [
+       {
+        "name": "Hint",
+        "url": "<p>Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function</p>"
+       },
+       {
+        "name": "Source",
+        "url": "<p>[Source:c_memory.html]</p>"
+       }
+      ],
+      "choices": [
+       {
+        "text": "malloc allocates memory on the heap rather than the stack. It takes a requested size in elements, reserves that block of heap memory, and returns a void pointer to the end of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
+        "is_correct": false
+       },
+       {
+        "text": "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns the integer address of the start of that allocated block, requiring the programmer to cast it to a pointer before use.",
+        "is_correct": false
+       },
+       {
+        "text": "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns a pointer to the start of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
+        "is_correct": true
+       },
+       {
+        "text": "malloc allocates memory on the stack rather than the heap. It takes a requested size in bytes, reserves that block of stack memory, and returns a reference to the start of that allocated block, allowing the compiler to manage the memory's lifetime automatically.",
+        "is_correct": false
+       }
+      ]
+     },
+     {
+      "name": "[c_memory.html] Null Pointer Assignment Necessity",
       "description": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
       "type": "choice",
       "time_to_handle": 30,

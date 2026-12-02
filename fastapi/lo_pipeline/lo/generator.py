@@ -545,12 +545,33 @@ Correct Answer: {lo['answer']}
 Source: {lo['source_statement']}
 """ + ("[TWO CORRECT]\n" if two[idx] else "")
         # only batches with a [TWO CORRECT] LO get the extra instructions (the others keep the old prompt)
+        # The LLM may decline: most answers state one fact, and forcing a split gave rewordings, sentences cut
+        # in half and repetitions of the question (generations 7 and 8, 2026-12-02; docs/jira task 15).
         two_text = """
-LOs marked [TWO CORRECT] are different: instead of 3 distractors, split the correct answer into exactly
-2 correct options and write 2 distractors. Each correct option must be a complete sentence that names
-its subject, true on its own; together they say what the correct answer says, with no new information.
-The 2 distractors must match the correct options in length and style. Return such an LO as
+LOs marked [TWO CORRECT] may get two correct options. First decide whether the correct answer states
+TWO DIFFERENT facts (for example a definition and a property, a cause and an effect, two separate steps).
+- If it states only ONE fact, do not split it: treat it like the other LOs (3 distractors).
+- If it states two different facts, split it into exactly 2 correct options and write 2 distractors.
+  Return such an LO as
   {"lo": <n>, "correct": ["correct 1", "correct 2"], "distractors": ["wrong 1", "wrong 2"]}
+
+Rules for the 2 correct options:
+- Each is a complete sentence on its own: it starts with its subject, ends with a period and is true
+  without reading the other option. Never cut one sentence into two parts.
+- They state different facts: never the same fact in other words, never only a repetition of the question.
+- Neither refers to the other option ("this", "it").
+- Together they say what the correct answer says, with no new information.
+- The 2 distractors match the correct options in length and style.
+
+Bad splits (never do this):
+- "The binary search terminates" / "and returns -1."   (one sentence cut in two)
+- "Compile-time errors are separate from run-time errors." / "Compile-time errors are distinct from
+  run-time errors."   (the same fact in other words)
+- "There is only one copy of a class variable." for "Why does a class variable keep only one copy?"
+  (only repeats the question)
+Good split:
+- "Mutators follow the naming convention setSomething." / "Mutators are methods that modify an
+  instance variable."
 """ if any(two) else ""
 
         prompt = f"""
