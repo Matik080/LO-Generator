@@ -15,7 +15,8 @@ CommaList = Annotated[tuple[str, ...], NoDecode]  # "a, b" in the environment ->
 
 class ServiceSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LOGEN_", env_file=ENV_FILE, env_file_encoding="utf-8",
-                                      extra="ignore", frozen=True)
+                                      extra="ignore", frozen=True,
+                                      hide_input_in_errors=True)  # errors must not print keys or passwords
 
     backend: Literal["mock", "redis"] = "mock"     # mock: example answers; redis: real jobs (worker)
     redis_url: str = "redis://localhost:6379/0"   # job state and queue

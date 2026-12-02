@@ -15,6 +15,7 @@ from lo_pipeline.contract import (
     Report,
     UnitsResult,
 )
+from lo_pipeline.config import get_settings as get_pipeline_settings
 from lo_pipeline.contract.schemas import SCHEMA_NAMES, build_schema
 from lo_pipeline.extraction import ocr
 from service.backend import JobBackend
@@ -63,11 +64,20 @@ def health(backend: Backend) -> dict[str, Any]:
 
 @v1.get("/info", tags=["service"], summary="Version, models and limits.")
 def info(backend: Backend, settings: Settings) -> dict[str, Any]:
+    pipeline = get_pipeline_settings()
+    provider = pipeline.provider()
     return {
         "service": SERVICE_NAME,
         "version": VERSION,
         "backend": backend.name,
-        "models": None,  # filled by the real backend (task 3)
+        # names only, never keys; llm / eval / embeddings as in Príloha A, profile and llm_provider (task 11)
+        "models": {
+            "profile": pipeline.llm_profile,
+            "llm_provider": provider.name if provider else None,
+            "llm": pipeline.default_model(),
+            "eval": list(pipeline.eval_models),
+            "embeddings": pipeline.embed_model,
+        },
         "limits": {
             "max_files": settings.max_files,
             "max_upload_mb": settings.max_upload_mb,

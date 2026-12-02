@@ -10,6 +10,8 @@ from typing import Optional
 
 from fastapi import FastAPI
 
+from lo_pipeline.config import get_settings as get_pipeline_settings
+
 from service.backend import JobBackend
 from service.errors import install_error_handlers
 from service.mock import MockBackend
@@ -37,6 +39,7 @@ def make_backend(settings: ServiceSettings) -> JobBackend:
 
 def create_app(settings: Optional[ServiceSettings] = None, backend: Optional[JobBackend] = None) -> FastAPI:
     settings = settings or ServiceSettings.from_env()
+    get_pipeline_settings()  # a wrong LLM setup (e.g. LOGEN_LLM_PROFILE=fiit without its key) stops the start
     docs = settings.docs_enabled
     app = FastAPI(
         title="LO-Generator (Mlynček B)",

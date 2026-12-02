@@ -62,18 +62,21 @@ class OpenAICompatibleClient:
 
     def chat(self, messages: List[Dict[str, str]], model: str, temperature: float, max_retries: int,
              rate_limit_backoff: float = 60.0, inter_call_delay: float = 0.0,
-             reasoning_effort: Optional[str] = None) -> str:
+             reasoning_effort: Optional[str] = None, timeout_s: Optional[float] = None) -> str:
         """
         - key rejected (401/403) or model unknown (404): LLMConfigError at once
         - rate limit: waits `rate_limit_backoff` seconds (x1.5 each time, at most 600) and retries
-        - other errors (network, 5xx, empty answer): waits 1, 2, 4, … seconds and retries
+        - other errors (network, 5xx, empty answer, `timeout_s` exceeded): waits 1, 2, 4, … seconds and retries
         After `max_retries` attempts: LLMError.
+        `timeout_s` is sent only when set; without it the request is exactly as before (the SDK's own limit).
         """
         if inter_call_delay > 0:
             self.sleep(inter_call_delay)
         extra = {}
         if reasoning_effort and model.startswith("openai/gpt-oss") and self.base_url == GROQ_BASE_URL:
             extra["reasoning_effort"] = reasoning_effort
+        if timeout_s:
+            extra["timeout"] = timeout_s
 
         for attempt in range(max_retries):
             last = attempt == max_retries - 1
@@ -161,7 +164,8 @@ def _openai_call(messages: List[Dict[str, str]], model: str | None = None, tempe
                        max_retries=max_retries or settings.llm_max_retries,
                        rate_limit_backoff=rate_limit_backoff,
                        inter_call_delay=settings.inter_call_delay,
-                       reasoning_effort=settings.reasoning_effort)
+                       reasoning_effort=settings.reasoning_effort,
+                       timeout_s=settings.llm_timeout_s)
 
 
 def call_llm(

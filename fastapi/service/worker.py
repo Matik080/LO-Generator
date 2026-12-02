@@ -294,8 +294,15 @@ def main() -> None:
     from service.jobqueue import make_queue
     from service.settings import ServiceSettings
 
+    from lo_pipeline.config import get_settings
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = ServiceSettings.from_env()
+    pipeline = get_settings()  # a wrong LLM setup stops the worker here, not in the first job
+    provider = pipeline.provider()
+    logger.info(f"[Worker] LLM profile {pipeline.llm_profile}: {provider.name if provider else 'no provider'}, "
+                f"model {pipeline.default_model()}, evaluation {list(pipeline.eval_models)}, "
+                f"concurrency {pipeline.llm_max_concurrency}")
     queue = make_queue(settings.redis_url)
     counts = recover_from_settings(settings)
     logger.info(f"[Worker] Started. Recovered jobs: {counts}")

@@ -122,6 +122,9 @@ The first build takes several minutes (PyTorch, MiniLM, spaCy and NLTK are downl
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `LOGEN_LLM_PROFILE` | `groq` | `groq` = the provider rules below; `fiit` = FIIT's school server (`https://llm.fiiture.sk/api`) for the whole run with `LOGEN_FIIT_API_KEY`, generation Gemma, evaluation Gemma + Qwen3-Coder, concurrency 4 (explicit model / concurrency settings win). Providers are not mixed within one run. A wrong setup stops `api` and `worker` at start; `/v1/info` `models` shows the active profile |
+| `LOGEN_FIIT_API_KEY` | - | your own key from https://llm.fiiture.sk (Profile → Settings → Account → API keys), used by the `fiit` profile |
+| `LOGEN_LLM_TIMEOUT_S` | - | time limit of one LLM call in seconds; empty = none is sent (the OpenAI library's 600 s; it retries a timed-out request 2 more times itself) |
 | `LOGEN_LLM_BASE_URL` / `LOGEN_LLM_API_KEY` | - | any OpenAI-compatible API (Groq, OpenRouter, OpenAI, a vLLM or Ollama server); a local server needs no key |
 | `GROQ_API_KEY` (or `OPENROUTER_API_KEY`, `GITHUB_TOKEN`, `OPENAI_API_KEY`) | - | older way to choose the provider, used when the two above are not set |
 | `LOGEN_LLM_MODEL` (older: `GEN_MODEL`) | provider's default | generation model |

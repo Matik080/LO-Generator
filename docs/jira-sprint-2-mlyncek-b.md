@@ -18,9 +18,9 @@ Predchádzajúci šprint (úlohy 1–7, prototyp integrácie) je v [jira-sprint-
 | 8 | Kontrola počtu strán pri uploade | Medium | 0,5 | – |
 | 9 | Úplný integračný test cez aplikáciu ECEH (všetky režimy rozdelenia) | High | 0,5–1 | 6, 7, 8 |
 | 10 | Zlyhanie jednej dávky LLM nezhodí celú úlohu | Low | 1–1,5 | – |
-| 11 | Školský LLM server FIIT ako voliteľný poskytovateľ, hodnotenie modelmi rôznych poskytovateľov | High | 1,5 | – |
+| 11 | Prepínanie medzi Groq a školským LLM serverom FIIT jedným nastavením (profil) | High | 0,5–1 | – |
 | 12 | Ochrana pred zdegenerovanou odpoveďou modelu | Medium | 0,5–1 | 11 |
-| 13 | Porovnanie kvality: Groq vs. model FIIT, hodnotenie naprieč poskytovateľmi | Medium | 1 | 11, 12 |
+| 13 | Porovnanie kvality: Groq vs. model FIIT | Medium | 1 | 11, 12 |
 | 14 | Škálovanie kroku grafu pre veľké dokumenty | Medium | 1,5–2 | – (meranie pred zmenou) |
 | 15 | Kontrola preformulovania pri dvoch správnych možnostiach | High | 0,5 | – |
 
@@ -191,22 +191,24 @@ Akceptačné kritériá:
 - všetky dávky zlyhajú alebo zlý kľúč → `llm_error` ako dnes,
 - checkpoint: po reštarte sa vynechaná dávka skúsi znova.
 
-## 11. Školský LLM server FIIT ako voliteľný poskytovateľ, hodnotenie modelmi rôznych poskytovateľov
+## 11. Prepínanie medzi Groq a školským LLM serverom FIIT jedným nastavením (profil)
 
-Groq ostáva predvolený poskytovateľ. Pribudne možnosť použiť školský server FIIT (`https://llm.fiiture.sk`, Open WebUI s rozhraním kompatibilným s OpenAI, bez nákladov pre študentov) a hlavne miešať poskytovateľov: dnes B posiela všetky modely jednému poskytovateľovi, takže hodnotenie dvoma modelmi rôznych poskytovateľov nejde.
+Groq ostáva predvolený poskytovateľ. Školský server FIIT (`https://llm.fiiture.sk`, Open WebUI s rozhraním kompatibilným s OpenAI, bez nákladov pre študentov) sa dá použiť už dnes, ale prepnutie znamená zmeniť v `fastapi/.env` päť riadkov (URL, kľúč, model, hodnotiace modely, súbežnosť) a späť ich vrátiť. Úloha to zjednoduší na jedno nastavenie. Rozhodnutie autora (2. 12. 2026): stačí prepínať celý beh medzi Groq a FIIT; miešanie poskytovateľov v jednom behu (napr. hodnotenie Groq + FIIT) sa nerobí, pôvodný návrh s `@fiit` je zrušený.
 
 Stav servera 30. 11. 2026 (overené vlastným kľúčom): API je na `https://llm.fiiture.sk/api` (`/models`, `/chat/completions`), dostupné modely `nvidia/Gemma-4-26B-A4B-NVFP4` (všeobecný) a `cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit` (na kód). Krátka skúšobná otázka (malloc v C, odpoveď v JSON): oba modely odpovedali správne a platným JSON, každý za cca 0,2 s (7 a 19 výstupných tokenov; skutočné volania pipeline sú oveľa dlhšie). Ktoré modely sú aktívne, určuje administrátor, preto sa zoznam môže meniť.
 
-Návrh: pomenovaní ďalší poskytovatelia v nastaveniach (`LOGEN_PROVIDERS=fiit`, `LOGEN_PROVIDER_FIIT_BASE_URL`, `LOGEN_PROVIDER_FIIT_API_KEY`). Model sa pošle danému poskytovateľovi, ak jeho názov končí `@<meno>` (napr. `nvidia/Gemma-4-26B-A4B-NVFP4@fiit`), inak ide predvolenému ako dnes. Platí pre generovanie aj pre každý hodnotiaci model zvlášť (`LOGEN_LLM_MODEL_EVAL=openai/gpt-oss-120b,nvidia/Gemma-4-26B-A4B-NVFP4@fiit`). K tomu limit času na jedno volanie (`LOGEN_LLM_TIMEOUT_S`) a limit výstupu (`LOGEN_LLM_MAX_TOKENS`), lebo dnes sa neposiela ani jedno a pomalší zdieľaný server môže volanie držať minúty. Report a `/v1/info` uvádzajú použité modely aj s poskytovateľom.
+Návrh: nastavenie `LOGEN_LLM_PROFILE` = `groq` (predvolené, správanie ako dnes) alebo `fiit`. Profil `fiit` nastaví URL `https://llm.fiiture.sk/api`, kľúč z `LOGEN_FIIT_API_KEY` (dnes je kľúč v `.env` pod menom `LOGEN_PROVIDER_FIIT_API_KEY`, premenuje sa), generujúci model `nvidia/Gemma-4-26B-A4B-NVFP4`, hodnotiace modely Gemma + `cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit` a súbežnosť 4. Výslovne zadané `LOGEN_LLM_MODEL`, `LOGEN_LLM_MODEL_EVAL` a `LOGEN_LLM_MAX_CONCURRENCY` majú prednosť pred profilom. Prepnutie = zmena jedného riadku a reštart Mlynčeka (`docker compose … up -d`). K tomu limit času na jedno volanie (`LOGEN_LLM_TIMEOUT_S`), lebo dnes sa neposiela a pomalší zdieľaný server môže volanie držať minúty. `/v1/info` a report uvádzajú aktívny profil a modely (bez kľúčov).
 
 Akceptačné kritériá:
 
-- bez nových nastavení sa správanie nemení (rovnaké prompty, snapshot `c_memory` sa nemení),
-- testy s falošnými poskytovateľmi: generovanie u jedného, hodnotenie u dvoch rôznych; neznámy `@meno` → chyba konfigurácie pri štarte, nie až v úlohe,
-- model, ktorý administrátor FIIT práve vypol (`404` / model not found), dá zrozumiteľnú chybu konfigurácie (`LLMConfigError`) s menom modelu a poskytovateľa,
+- bez nového nastavenia (alebo s `groq`) sa správanie nemení (rovnaké prompty, snapshot `c_memory` sa nemení),
+- testy: profil `fiit` dá správnu URL, modely a súbežnosť; výslovné nastavenia majú prednosť; neznámy profil alebo `fiit` bez kľúča → zrozumiteľná chyba konfigurácie pri štarte, nie až v úlohe,
+- model, ktorý administrátor FIIT práve vypol (`404` / model not found), dá zrozumiteľnú chybu konfigurácie (`LLMConfigError`) s menom modelu,
 - kľúče sa nikde nevypíšu (log, report, `/v1/info`),
-- jedna malá skutočná úloha (`c_memory`) prejde celá na serveri FIIT a jedna s hodnotením naprieč (Groq + FIIT),
-- README, `.env.example` a návod `MLYNCEK-B-SETUP.md` opisujú nastavenie.
+- jedna malá skutočná úloha (`c_memory`) prejde s každým profilom,
+- README, `.env.example` a návod `MLYNCEK-B-SETUP.md` opisujú prepínanie; blok „ACTIVE: FIIT“ v `.env` sa nahradí jedným riadkom.
+
+**Hotové v kóde (2. 12. 2026, necommitnuté):** `lo_pipeline/config.py` (`LOGEN_LLM_PROFILE`, `LOGEN_FIIT_API_KEY`, `LOGEN_LLM_TIMEOUT_S`, konštanty `FIIT_*`, validátor profilu), `llm/service.py` (`timeout` sa posiela iba pri nastavení), `/v1/info` `models` (`profile`, `llm_provider`, `llm`, `eval`, `embeddings`; tvar podľa prílohy A), kontrola nastavení pri štarte `api` aj `worker` (worker zapíše aktívny profil do logu). Chybové hlásenia nastavení už nevypisujú vstup (`hide_input_in_errors`), predtým mohol byť v logu kľúč; platí aj pre nastavenia služby (tajomstvo webhookov, kľúče API, heslo Redisu). Testy `tests/test_llm_profile.py` (14), všetkých 458 testov prechádza, snapshot aj kazeta bez zmeny. README, `.env.example` a návod `MLYNCEK-B-SETUP.md` (časť 5.0) opisujú prepínanie. Pozor: knižnica OpenAI sama opakuje volanie po vypršaní limitu ešte 2-krát, jeden pokus B teda môže trvať až 3× `LOGEN_LLM_TIMEOUT_S`. Overené 2. 12.: `.env` autora prevedený na `LOGEN_LLM_PROFILE=fiit`, nový image; skutočná úloha `c_memory` s profilom `fiit`: hotová za 38 s, 15 otázok, 17 volaní iba na `llm.fiiture.sk`; s profilom `groq` (qwen): hotová za 61 s, 15 otázok, 34 volaní iba na `api.groq.com`. Prepnutie = jeden riadok + reštart, worker aj `/v1/info` ukazujú aktívny profil. **Úloha 11 hotová.**
 
 ## 12. Ochrana pred zdegenerovanou odpoveďou modelu
 
@@ -220,11 +222,11 @@ Akceptačné kritériá:
 - bežné odpovede (aj s odsadeným JSON) sa nezmenia, snapshot sa nemení,
 - pri streame sa zdegenerovaná odpoveď preruší skôr ako na limite tokenov (test s falošným streamom).
 
-## 13. Porovnanie kvality: Groq vs. model FIIT, hodnotenie naprieč poskytovateľmi
+## 13. Porovnanie kvality: Groq vs. model FIIT
 
-Pre tím aj bakalársku prácu: ako sa mení kvalita, keď generuje model FIIT namiesto modelu na Groq, a ako ju hodnotia modely rôznych poskytovateľov. Dokument `Testing_text.pdf`, rovnaké nastavenia ako pri baseline.
+Pre tím aj bakalársku prácu: ako sa mení kvalita, keď celý beh ide na serveri FIIT namiesto Groq. Dokument `Testing_text.pdf`, rovnaké nastavenia ako pri baseline. Keďže sa poskytovatelia v jednom behu nemiešajú (úloha 11), každý profil hodnotia iné modely, takže skóre hodnotenia nie sú priamo porovnateľné; porovnáva sa aj podiel LO, ktoré prejdú filtrom, čas, počet volaní, chyby a ručná kontrola vzorky otázok.
 
-Behy (každý dvakrát): (a) generovanie Groq, hodnotenie Groq + FIIT; (b) generovanie Gemma (FIIT), hodnotenie Groq + FIIT; (c) iba FIIT bez nákladov: generovanie Gemma, hodnotenie Gemma + Qwen3-Coder. Pri behoch b a c hodnotí Gemma aj vlastné otázky, čo treba pri výklade výsledkov uviesť. Voliteľne (d): generovanie Qwen3-Coder na programátorskom materiáli (napr. `c_memory`, kniha o C), či dáva lepšie otázky ku kódu ako Gemma. Pred behmi odhad počtu volaní a nákladov na Groq (časť na FIIT je bez nákladov).
+Behy (každý dvakrát): (a) profil `groq` (generuje qwen, hodnotí qwen + gpt-oss, ako baseline); (b) profil `fiit` bez nákladov (generuje Gemma, hodnotí Gemma + Qwen3-Coder). Pri behu b hodnotí Gemma aj vlastné otázky, čo treba pri výklade výsledkov uviesť. Voliteľne (d): generovanie Qwen3-Coder na programátorskom materiáli (napr. `c_memory`, kniha o C), či dáva lepšie otázky ku kódu ako Gemma. Pred behmi odhad počtu volaní a nákladov na Groq (časť na FIIT je bez nákladov).
 
 Akceptačné kritériá:
 
