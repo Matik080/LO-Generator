@@ -78,7 +78,7 @@ def extract_atomic_units(section_text: str) -> List[Dict[str, Any]]:
     units = parse_json(response)
     return units
 
-def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None):
+def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None, language="en"):
     """
     Extract atomic units from multiple sections in a single API call.
     Returns flat list of all atomic units found, each with `source_title` and `source_page` of its section
@@ -91,6 +91,8 @@ def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None
     batch is asked once more; if that fails too, each section is extracted on its own (shorter answers).
     A section that still fails is skipped with a warning instead of stopping the whole run.
     Batches run in parallel (llm/parallel.py); the units come back in the order of the sections.
+    `language`: the documents' language ("sk", "en"); for other than English the units are asked for in it
+    (see _extract_units_once).
     """
     from lo_pipeline.llm.parallel import chunks, map_batches
     from lo_pipeline.units.sources import assign_sections
@@ -103,10 +105,10 @@ def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None
         label = f"{batch_start + 1}-{batch_start + len(batch)}"
         logger.info(f"[Extraction] Processing sections {label}...")
 
-        units = _extract_units_once(batch)
+        units = _extract_units_once(batch, language)
         if units is None:
             logger.warning(f"[Extraction] Invalid answer for sections {label}, asking again...")
-            units = _extract_units_once(batch)
+            units = _extract_units_once(batch, language)
 
         if units is not None:
             logger.info(f"[Extraction] Got {len(units)} units from this batch.")
@@ -116,7 +118,7 @@ def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None
         logger.warning(f"[Extraction] Sections {label} still invalid; extracting them one by one.")
         batch_units = []
         for section in batch:
-            single = _extract_units_once([section])
+            single = _extract_units_once([section], language)
             if single is None:
                 page = section.get("page") if isinstance(section, dict) else None
                 logger.warning(f"[Extraction] Skipping section (page {page}): no valid answer from the LLM.")
@@ -134,8 +136,19 @@ def extract_atomic_units_batch(sections, batch_size=3, progress=None, stats=None
     return all_units
 
 
-def _extract_units_once(batch):
-    """One LLM call for the sections in `batch`. Returns the list of unit dicts, or None if the answer is invalid."""
+def _extract_units_once(batch, language="en"):
+    """One LLM call for the sections in `batch`. Returns the list of unit dicts, or None if the answer is invalid.
+
+    For documents not in English the prompt asks for the units in the documents' language, with the
+    text's own terms: without it the LLM wrote Slovak units in English, the later steps translated them
+    back and guessed the terms ("kovanie" instead of "pretypovanie", pilot 2026-12-16).
+    For English the prompt is exactly as before.
+    """
+    from lo_pipeline.llm.service import LANGUAGE_NAMES
+    lang_name = LANGUAGE_NAMES.get(language) if language != "en" else None
+    language_rule = (f"- Write \"statement\" and \"concepts\" in {lang_name}, the language of the sections, using "
+                     f"their technical terms exactly as the text does. Do NOT translate them into English.\n"
+                     if lang_name else "")
     batch_content = [s["content"] if isinstance(s, dict) else s for s in batch]
     combined_text = "\n\n".join(f"[SECTION {i}]\n{content}" for i, content in enumerate(batch_content, 1))
 
@@ -152,7 +165,7 @@ STRICT RULES:
 - If two sentences say the same thing differently, extract only the clearest one
 - The sections are numbered [SECTION 1], [SECTION 2], ... For each unit, set "section" to the number of
   the section its statement comes from. If it combines several sections, use the one it relies on most.
-
+{language_rule}
 ALLOWED TYPES (use exactly these strings):
 definition, rule, property, algorithm_step, constraint, theorem, fact, example
 

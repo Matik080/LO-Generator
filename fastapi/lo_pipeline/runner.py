@@ -162,6 +162,7 @@ def run_pipeline(sources, options: Optional[PipelineOptions] = None,
                 sections, batch_size=opts.extraction_batch_size,
                 progress=progress.step("units", offset, total - offset - _ceil_div(len(sections), opts.extraction_batch_size)),
                 stats=source_stats,
+                language=(state.get("language") or {}).get("document") or "en",
             )
             offset += _ceil_div(len(sections), opts.extraction_batch_size)
         warnings = list(state["warnings"])
