@@ -2,6 +2,7 @@
 fastapi
 uvicorn[standard]
 python-multipart
+httpx            # webhooks to Laravel (service/webhooks.py); not pulled in by openai any more (it uses httpx2)
 
 # Job queue: job state in Redis, worker via RQ
 redis
