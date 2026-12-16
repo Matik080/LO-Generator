@@ -50,7 +50,10 @@ def _enrich_batch(los: list, language: str = "en") -> list:
     `language`: output language ("sk", "en"). For a language other than English the name rules say it
     explicitly: the English examples, "title case" and the English placeholder made Qwen write English
     names for Slovak questions even with the output-language rule appended (pilot 2026-12-16).
-    For English the prompt is exactly as before.
+    For English the prompt is otherwise the same.
+    The model sees only the type and the question, never the answer: with the answer it named the question
+    after it ("Prvý objektovo-orientovaný jazyk Simula 67" for "which language was the first OO one?",
+    pilot 2026-12-16), and the name appears next to the question in ECEH.
     """
     from lo_pipeline.llm.service import LANGUAGE_NAMES
     lang_name = LANGUAGE_NAMES.get(language) if language != "en" else None
@@ -76,7 +79,6 @@ def _enrich_batch(los: list, language: str = "en") -> list:
 LO {idx + 1}:
   Type: {lo.get('type', 'fact')}
   Question: {lo.get('question', '')}
-  Answer: {lo.get('answer', '')}
 """
 
     prompt = f"""
@@ -86,6 +88,7 @@ produce a short name and realistic time estimates.
 NAME rules:
 {name_case}
 - Describes what concept or skill is being tested
+- Never gives away the answer: name the topic of the question, not the fact it asks for
 - Do NOT start with "What", "How", "Define", or "Explain"
 - Do NOT include the word "Question"
 {examples}

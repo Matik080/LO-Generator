@@ -20,3 +20,11 @@ def test_english_prompt_is_unchanged(monkeypatch):
     prompt = prompt_for("en", monkeypatch)
     assert "- 5 to 8 words, title case\n" in prompt and '"name": "Short Descriptive Title Here"' in prompt
     assert "ggplot2 Aesthetic Mapping Syntax" in prompt and "Slovak" not in prompt
+
+
+def test_the_name_prompt_never_sees_the_answer(monkeypatch):
+    # pilot 2026-12-16: with the answer in the prompt the name gave it away ("... jazyk Simula 67")
+    for language in ("sk", "en"):
+        prompt = prompt_for(language, monkeypatch)
+        assert "Čo je ukazovateľ?" in prompt and "Adresa." not in prompt and "Answer:" not in prompt
+        assert "Never gives away the answer" in prompt
