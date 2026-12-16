@@ -11,7 +11,9 @@ def prompt_for(language, monkeypatch):
 
 def test_slovak_documents_get_slovak_units(monkeypatch):
     prompt = prompt_for("sk", monkeypatch)
-    assert 'Write "statement" and "concepts" in Slovak' in prompt and "Do NOT translate them into English" in prompt
+    assert 'Write "statement" and "concepts" in correct Slovak with all diacritics. Where a section is in Slovak, use its technical terms' in prompt
+    assert "another language (e.g. Czech or English), translate it into Slovak" in prompt
+    assert "never plain ASCII" in prompt
 
 
 def test_english_prompt_is_unchanged(monkeypatch):

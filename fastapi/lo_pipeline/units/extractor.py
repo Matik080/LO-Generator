@@ -141,13 +141,20 @@ def _extract_units_once(batch, language="en"):
 
     For documents not in English the prompt asks for the units in the documents' language, with the
     text's own terms: without it the LLM wrote Slovak units in English, the later steps translated them
-    back and guessed the terms ("kovanie" instead of "pretypovanie", pilot 2026-12-16).
+    back and guessed the terms ("kovanie" instead of "pretypovanie", pilot 2026-12-16). Sections in another
+    language (Czech) are translated into the documents' language here.
     For English the prompt is exactly as before.
     """
     from lo_pipeline.llm.service import LANGUAGE_NAMES
     lang_name = LANGUAGE_NAMES.get(language) if language != "en" else None
-    language_rule = (f"- Write \"statement\" and \"concepts\" in {lang_name}, the language of the sections, using "
-                     f"their technical terms exactly as the text does. Do NOT translate them into English.\n"
+    # Czech is detected as Slovak (language.py knows only sk/en), so the rule must not assume the sections
+    # are in {lang_name}: a Czech textbook (Herout) is translated here, once, with standard terms.
+    language_rule = (f"- Write \"statement\" and \"concepts\" in correct {lang_name} with all diacritics. Where a section is in {lang_name}, "
+                     f"use its technical terms exactly. Where it is in another language (e.g. Czech or English), "
+                     f"translate it into {lang_name} with the standard {lang_name} technical terms.\n"
+                     + (f"  Always write the {lang_name} letters with their diacritics (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž), "
+                        f"never plain ASCII: \"prevod premennej určitého typu\", not \"prevod premennej urciteho typu\".\n"
+                        if language == "sk" else "")
                      if lang_name else "")
     batch_content = [s["content"] if isinstance(s, dict) else s for s in batch]
     combined_text = "\n\n".join(f"[SECTION {i}]\n{content}" for i, content in enumerate(batch_content, 1))
