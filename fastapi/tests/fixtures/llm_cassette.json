@@ -158,5 +158,20 @@
   "model": null,
   "prompt_preview": "\nYou are helping build an educational system. For each learning object below,\nproduce a short name and realistic time estimates.\n\nNAME rules:\n- 5 to 8 words\n- Written in Slovak, the language of the qu",
   "response": "[\n  {\n    \"name\": \"Dangling Pointer Undefined Behavior Consequences\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 35\n  },\n  {\n    \"name\": \"Malloc Heap Allocation Versus Stack\",\n    \"time_to_handle\": 60,\n    \"time_to_explain\": 50\n  },\n  {\n    \"name\": \"Null Pointer Assignment Necessity\",\n    \"time_to_handle\": 30,\n    \"time_to_explain\": 30\n  }\n]"
+ },
+ "58a64197f4e5cf640a36fbb1c7a069ae8af013e13b44dbfe6fa773fc001303fd": {
+  "model": null,
+  "prompt_preview": "\nStudents see each question together with its name, and can show its hint. Check whether the name or the\nhint gives away the correct answer.\n\nIt gives the answer away if a student who does not know th",
+  "response": "[\n  {\n    \"name_reveals\": true,\n    \"name\": \"Consequences of Invalid Memory Access\",\n    \"hint_reveals\": true,\n    \"hint\": \"The language specification does not mandate a specific outcome for these errors.\"\n  },\n  {\n    \"name_reveals\": true,\n    \"name\": \"Dynamic Memory Allocation Mechanics\",\n    \"hint_reveals\": true,\n    \"hint\": \"Compare the memory region used by this function against automatic variable storage and the type of value it provides.\"\n  },\n  {\n    \"name_reveals\": true,\n    \"name\": \"Initializing Pointers Without Targets\",\n    \"hint_reveals\": true,\n    \"hint\": \"Use the standard constant that represents a null pointer value.\"\n  }\n]"
+ },
+ "86d507fd32cb5cf2eeaa20806177049e4bcc1a51a53beae6adb590e99f2f26d7": {
+  "model": null,
+  "prompt_preview": "\nStudents see each question together with its name, and can show its hint. Check whether the name or the\nhint gives away the correct answer.\n\nIt gives the answer away if a student who does not know th",
+  "response": "[\n  {\"name_reveals\": false, \"hint_reveals\": false},\n  {\"name_reveals\": true, \"name\": \"Address Retrieval Operator Function\", \"hint_reveals\": true, \"hint\": \"This operator retrieves the location in memory rather than the content.\"},\n  {\"name_reveals\": true, \"name\": \"Pointer Value Retrieval Operation\", \"hint_reveals\": true, \"hint\": \"This operator is the inverse of the address-of operator and is used to retrieve the data at a specific location.\"},\n  {\"name_reveals\": false, \"hint_reveals\": false},\n  {\"name_reveals\": false, \"hint_reveals\": false},\n  {\"name_reveals\": false, \"hint_reveals\": false},\n  {\"name_reveals\": false, \"hint_reveals\": false},\n  {\"name_reveals\": true, \"name\": \"Unreleased Heap Memory Consequence\", \"hint_reveals\": false},\n  {\"name_reveals\": true, \"name\": \"Unreleased Memory Error Definition\", \"hint_reveals\": false},\n  {\"name_reveals\": true, \"name\": \"Invalid Pointer State After Free\", \"hint_reveals\": false}\n]"
+ },
+ "5bf931c3201b9f9ffe878af45d7f5d0e14732fa84a520982dd388a5342045694": {
+  "model": null,
+  "prompt_preview": "\nYou are naming lessons of a course. For each lesson below write:\n- \"title\": a short lesson title (2-8 words) that covers its learning objects; if the lesson has a given\n  title, return exactly that t",
+  "response": "[\n  {\n    \"lesson\": 1,\n    \"title\": \"Pointers and Dynamic Memory Management\",\n    \"description\": \"Students learn the differences between pointers and standard variables, how to allocate and initialize dynamic memory, and the consequences of memory leaks and invalid access.\"\n  }\n]"
  }
 }

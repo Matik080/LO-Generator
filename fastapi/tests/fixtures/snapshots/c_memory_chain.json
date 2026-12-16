@@ -257,7 +257,7 @@
    "question": "What is the specific function of the unary operator & when applied to an operand?",
    "answer": "It returns the address of its operand.",
    "expected_output": null,
-   "hint": "Think about the operator that retrieves the location in memory rather than the content. [Source: c_memory.html, p. 1]",
+   "hint": "This operator retrieves the location in memory rather than the content. [Source: c_memory.html, p. 1]",
    "source_statement": "The unary operator & returns the address of its operand.",
    "type": "rule",
    "id": "9da013dc",
@@ -281,7 +281,7 @@
    "mc_correct_index": 1,
    "anchor": "applied",
    "prerequisite_ids": [],
-   "generated_name": "Unary Address Operator Function",
+   "generated_name": "Address Retrieval Operator Function",
    "time_to_handle": 30,
    "time_to_explain": 30
   },
@@ -289,7 +289,7 @@
    "question": "What operation does the unary operator * perform on a pointer, and what does it provide access to?",
    "answer": "It dereferences the pointer, providing access to the value stored at that address.",
    "expected_output": null,
-   "hint": "This operator is the inverse of the address-of operator and is used to retrieve the data at a specific location. [Source: c_memory.html, p. 1]",
+   "hint": "[Source: c_memory.html, p. 1]",
    "source_statement": "The unary operator * dereferences a pointer, giving access to the value stored at that address.",
    "type": "rule",
    "id": "6cfe84bc",
@@ -319,7 +319,7 @@
    "prerequisite_ids": [
     "1fd448b1"
    ],
-   "generated_name": "Pointer Dereference Operation and Access",
+   "generated_name": "Pointer Value Retrieval Operation",
    "time_to_handle": 30,
    "time_to_explain": 30
   },
@@ -550,7 +550,7 @@
    "prerequisite_ids": [
     "1e3de2e2"
    ],
-   "generated_name": "Heap Memory Leak Consequence",
+   "generated_name": "Unreleased Heap Memory Consequence",
    "time_to_handle": 40,
    "time_to_explain": 45
   },
@@ -598,7 +598,7 @@
    "mc_correct_index": 3,
    "anchor": "rather",
    "prerequisite_ids": [],
-   "generated_name": "Memory Leak Definition and Cause",
+   "generated_name": "Unreleased Memory Error Definition",
    "time_to_handle": 45,
    "time_to_explain": 45
   },
@@ -643,7 +643,7 @@
    "mc_correct_index": 1,
    "anchor": "pointer",
    "prerequisite_ids": [],
-   "generated_name": "Dangling Pointer State After Deallocation",
+   "generated_name": "Invalid Pointer State After Free",
    "time_to_handle": 50,
    "time_to_explain": 50
   },
@@ -651,7 +651,7 @@
    "question": "What is the significance of the program's behavior when a dangling pointer is used or when the free function is called twice on the same memory block?",
    "answer": "The behavior is undefined, meaning the program may crash, produce incorrect results, or appear to work correctly, but the outcome is not guaranteed by the language specification.",
    "expected_output": null,
-   "hint": "Consider the lack of guaranteed consistency in program execution when these specific errors occur. [Source: c_memory.html, p. 3]",
+   "hint": "[Source: c_memory.html, p. 3]",
    "source_statement": "Using a dangling pointer, or calling free twice on the same block, is undefined behaviour.",
    "type": "fact",
    "id": "03088854",
@@ -697,7 +697,7 @@
     "2fe16f5c",
     "1fd448b1"
    ],
-   "generated_name": "Dangling Pointer Undefined Behavior Consequences",
+   "generated_name": "Consequences of Invalid Memory Access",
    "time_to_handle": 45,
    "time_to_explain": 35
   },
@@ -705,7 +705,7 @@
    "question": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
    "answer": "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns a pointer to the start of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
    "expected_output": null,
-   "hint": "Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function. [Source: c_memory.html, p. 2]",
+   "hint": "Compare the memory region used by this function against automatic variable storage and the type of value it provides. [Source: c_memory.html, p. 2]",
    "source_statement": "The function malloc, declared in stdlib.h, allocates a block of memory of the requested size in bytes on the heap and returns a pointer to the start of that block.",
    "type": "definition",
    "id": "1e3de2e2",
@@ -753,7 +753,7 @@
    "mc_correct_index": 2,
    "anchor": "malloc",
    "prerequisite_ids": [],
-   "generated_name": "Malloc Heap Allocation Versus Stack",
+   "generated_name": "Dynamic Memory Allocation Mechanics",
    "time_to_handle": 60,
    "time_to_explain": 50
   },
@@ -761,7 +761,7 @@
    "question": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
    "answer": "It should be set to NULL to explicitly indicate that it does not reference a valid object.",
    "expected_output": null,
-   "hint": "This special value signals that the pointer is intentionally empty or invalid. [Source: c_memory.html, p. 1]",
+   "hint": "[Source: c_memory.html, p. 1]",
    "source_statement": "A pointer that does not point to any valid object should be set to NULL.",
    "type": "constraint",
    "id": "0014f89b",
@@ -793,7 +793,7 @@
    "prerequisite_ids": [
     "1fd448b1"
    ],
-   "generated_name": "Null Pointer Assignment Necessity",
+   "generated_name": "Initializing Pointers Without Targets",
    "time_to_handle": 30,
    "time_to_explain": 30
   }
@@ -834,8 +834,8 @@
      9,
      10
     ],
-    "title": "Pointers, Memory Allocation, and Safety",
-    "description": "Students learn the differences between pointers and standard variables, including address and dereference operations. They explore heap memory allocation with malloc, initialization behavior, and the critical importance of checking return values, handling null pointers, and preventing memory leaks and dangling pointer errors."
+    "title": "Pointers and Dynamic Memory Management",
+    "description": "Students learn the differences between pointers and standard variables, how to allocate and initialize dynamic memory, and the consequences of memory leaks and invalid access."
    }
   ],
   "lo_topics": [
@@ -969,7 +969,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Unary Address Operator Function",
+      "name": "[c_memory.html] Address Retrieval Operator Function",
       "description": "What is the specific function of the unary operator & when applied to an operand?",
       "type": "choice",
       "time_to_handle": 30,
@@ -977,7 +977,7 @@
       "hints": [
        {
         "name": "Hint",
-        "url": "<p>Think about the operator that retrieves the location in memory rather than the content</p>"
+        "url": "<p>This operator retrieves the location in memory rather than the content</p>"
        },
        {
         "name": "Source",
@@ -1000,16 +1000,12 @@
       ]
      },
      {
-      "name": "[c_memory.html] Pointer Dereference Operation and Access",
+      "name": "[c_memory.html] Pointer Value Retrieval Operation",
       "description": "What operation does the unary operator * perform on a pointer, and what does it provide access to?",
       "type": "choice",
       "time_to_handle": 30,
       "time_to_explain": 30,
       "hints": [
-       {
-        "name": "Hint",
-        "url": "<p>This operator is the inverse of the address-of operator and is used to retrieve the data at a specific location</p>"
-       },
        {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"
@@ -1171,7 +1167,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Heap Memory Leak Consequence",
+      "name": "[c_memory.html] Unreleased Heap Memory Consequence",
       "description": "What is the consequence for program memory management if a block allocated with heap allocation functions is not released when it is no longer needed?",
       "type": "choice",
       "time_to_handle": 40,
@@ -1206,7 +1202,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Memory Leak Definition and Cause",
+      "name": "[c_memory.html] Unreleased Memory Error Definition",
       "description": "In the context of memory management, why is the state where allocated memory is never released considered a specific type of error rather than just a temporary condition?",
       "type": "choice",
       "time_to_handle": 45,
@@ -1241,7 +1237,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Dangling Pointer State After Deallocation",
+      "name": "[c_memory.html] Invalid Pointer State After Free",
       "description": "Why does a pointer variable retain its previous value after the memory it pointed to has been deallocated, and what is the specific term for this state?",
       "type": "choice",
       "time_to_handle": 50,
@@ -1276,16 +1272,12 @@
       ]
      },
      {
-      "name": "[c_memory.html] Dangling Pointer Undefined Behavior Consequences",
+      "name": "[c_memory.html] Consequences of Invalid Memory Access",
       "description": "What is the significance of the program's behavior when a dangling pointer is used or when the free function is called twice on the same memory block?",
       "type": "choice",
       "time_to_handle": 45,
       "time_to_explain": 35,
       "hints": [
-       {
-        "name": "Hint",
-        "url": "<p>Consider the lack of guaranteed consistency in program execution when these specific errors occur</p>"
-       },
        {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"
@@ -1311,7 +1303,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Malloc Heap Allocation Versus Stack",
+      "name": "[c_memory.html] Dynamic Memory Allocation Mechanics",
       "description": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
       "type": "choice",
       "time_to_handle": 60,
@@ -1319,7 +1311,7 @@
       "hints": [
        {
         "name": "Hint",
-        "url": "<p>Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function</p>"
+        "url": "<p>Compare the memory region used by this function against automatic variable storage and the type of value it provides</p>"
        },
        {
         "name": "Source",
@@ -1346,16 +1338,12 @@
       ]
      },
      {
-      "name": "[c_memory.html] Null Pointer Assignment Necessity",
+      "name": "[c_memory.html] Initializing Pointers Without Targets",
       "description": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
       "type": "choice",
       "time_to_handle": 30,
       "time_to_explain": 30,
       "hints": [
-       {
-        "name": "Hint",
-        "url": "<p>This special value signals that the pointer is intentionally empty or invalid</p>"
-       },
        {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"
