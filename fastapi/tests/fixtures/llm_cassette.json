@@ -148,5 +148,15 @@
   "model": null,
   "prompt_preview": "\nYou are naming lessons of a course. For each lesson below write:\n- \"title\": a short lesson title (2-8 words) that covers its learning objects; if the lesson has a given\n  title, return exactly that t",
   "response": "[\n  {\n    \"lesson\": 1,\n    \"title\": \"Pointers, Memory Allocation, and Safety\",\n    \"description\": \"Students learn the differences between pointers and standard variables, including address and dereference operations. They explore heap memory allocation with malloc, initialization behavior, and the critical importance of checking return values, handling null pointers, and preventing memory leaks and dangling pointer errors.\"\n  }\n]"
+ },
+ "4ec2b1a3a9b5c31f1f3860de15c8e1fb2b06ab116b9ebfec7bdd4450269b9e21": {
+  "model": null,
+  "prompt_preview": "\nYou are helping build an educational system. For each learning object below,\nproduce a short name and realistic time estimates.\n\nNAME rules:\n- 5 to 8 words\n- Written in Slovak, the language of the qu",
+  "response": "[\n  {\n    \"name\": \"Pointer Versus Standard Variable Data\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 30\n  },\n  {\n    \"name\": \"Unary Address Operator Function\",\n    \"time_to_handle\": 30,\n    \"time_to_explain\": 30\n  },\n  {\n    \"name\": \"Pointer Dereference Operation and Access\",\n    \"time_to_handle\": 30,\n    \"time_to_explain\": 30\n  },\n  {\n    \"name\": \"Null Pointer Dereference Consequence\",\n    \"time_to_handle\": 20,\n    \"time_to_explain\": 25\n  },\n  {\n    \"name\": \"Memory Allocation Return Value Check\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 45\n  },\n  {\n    \"name\": \"Uninitialized Heap Memory Data State\",\n    \"time_to_handle\": 40,\n    \"time_to_explain\": 40\n  },\n  {\n    \"name\": \"Array Allocation Initialization Behavior\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 45\n  },\n  {\n    \"name\": \"Heap Memory Leak Consequence\",\n    \"time_to_handle\": 40,\n    \"time_to_explain\": 45\n  },\n  {\n    \"name\": \"Memory Leak Definition and Cause\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 45\n  },\n  {\n    \"name\": \"Dangling Pointer State After Deallocation\",\n    \"time_to_handle\": 50,\n    \"time_to_explain\": 50\n  }\n]"
+ },
+ "2edae01c62b1c36b41f6508a120bffe242bfe99f7cf11b6921a0fa9a3cdb3e44": {
+  "model": null,
+  "prompt_preview": "\nYou are helping build an educational system. For each learning object below,\nproduce a short name and realistic time estimates.\n\nNAME rules:\n- 5 to 8 words\n- Written in Slovak, the language of the qu",
+  "response": "[\n  {\n    \"name\": \"Dangling Pointer Undefined Behavior Consequences\",\n    \"time_to_handle\": 45,\n    \"time_to_explain\": 35\n  },\n  {\n    \"name\": \"Malloc Heap Allocation Versus Stack\",\n    \"time_to_handle\": 60,\n    \"time_to_explain\": 50\n  },\n  {\n    \"name\": \"Null Pointer Assignment Necessity\",\n    \"time_to_handle\": 30,\n    \"time_to_explain\": 30\n  }\n]"
  }
 }

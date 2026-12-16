@@ -38,7 +38,7 @@ def _split_hint_and_source(hint: str):
 
 
 # LLM batch: generate name and time estimates for a batch of LOs
-def _enrich_batch(los: list) -> list:
+def _enrich_batch(los: list, language: str = "en") -> list:
     """
     For each LO in the batch, ask the LLM to produce:
       - name: a concise descriptive title (5-8 words, no prefix yet)
@@ -47,7 +47,29 @@ def _enrich_batch(los: list) -> list:
 
     Returns a list of dicts in the same order: [{name, time_to_handle, time_to_explain}, ...]
     Falls back to safe defaults on any parse failure.
+    `language`: output language ("sk", "en"). For a language other than English the name rules say it
+    explicitly: the English examples, "title case" and the English placeholder made Qwen write English
+    names for Slovak questions even with the output-language rule appended (pilot 2026-12-16).
+    For English the prompt is exactly as before.
     """
+    from lo_pipeline.llm.service import LANGUAGE_NAMES
+    lang_name = LANGUAGE_NAMES.get(language) if language != "en" else None
+    if lang_name:
+        name_case = (f"- Written in {lang_name}, the language of the questions; never in English\n"
+                     f"- Normal {lang_name} capitalization: only the first word and proper names capitalized "
+                     f"(not English title case)")
+        examples = (f"- Examples (English only to show the style; write yours in {lang_name}): "
+                    f"\"Malloc Return Value and Pointer Use\",\n"
+                    f"            \"Train-Test Split Purpose in ML\"")
+        placeholder = f"Short descriptive name in {lang_name}"
+    else:
+        name_case = "- 5 to 8 words, title case"
+        examples = ('- Examples: "Malloc Return Value and Pointer Use",\n'
+                    '            "Train-Test Split Purpose in ML",\n'
+                    '            "ggplot2 Aesthetic Mapping Syntax"')
+        placeholder = "Short Descriptive Title Here"
+    if lang_name:
+        name_case = "- 5 to 8 words\n" + name_case
     los_text = ""
     for idx, lo in enumerate(los):
         los_text += f"""
@@ -62,13 +84,11 @@ You are helping build an educational system. For each learning object below,
 produce a short name and realistic time estimates.
 
 NAME rules:
-- 5 to 8 words, title case
+{name_case}
 - Describes what concept or skill is being tested
 - Do NOT start with "What", "How", "Define", or "Explain"
 - Do NOT include the word "Question"
-- Examples: "Malloc Return Value and Pointer Use",
-            "Train-Test Split Purpose in ML",
-            "ggplot2 Aesthetic Mapping Syntax"
+{examples}
 
 TIME rules (in seconds):
 - time_to_handle: how long a student needs to read, think, and write an answer
@@ -85,7 +105,7 @@ TIME rules (in seconds):
 Return a JSON array with exactly {len(los)} objects in order:
 [
   {{
-    "name": "Short Descriptive Title Here",
+    "name": "{placeholder}",
     "time_to_handle": <int seconds>,
     "time_to_explain": <int seconds>
   }},
@@ -120,7 +140,8 @@ JSON array only. No markdown. No explanation.
     return [{"name": None, "time_to_handle": 90, "time_to_explain": 45} for _ in los]
 
 
-def enrich_learning_objects(learning_objects: list, batch_size: int = 10, progress=None) -> list:
+def enrich_learning_objects(learning_objects: list, batch_size: int = 10, progress=None,
+                            language: str = "en") -> list:
     """
     Adds 'generated_name', 'time_to_handle', 'time_to_explain' to each LO in-place.
     Batches LLM calls for efficiency.
@@ -133,7 +154,10 @@ def enrich_learning_objects(learning_objects: list, batch_size: int = 10, progre
 
     batches = chunks(learning_objects, batch_size)
     # batches run in parallel (llm/parallel.py); results come back in batch order
-    for batch, enriched in zip(batches, map_batches(_enrich_batch, batches, progress)):
+    def enrich(batch):
+        return _enrich_batch(batch, language)
+
+    for batch, enriched in zip(batches, map_batches(enrich, batches, progress)):
         for lo, meta in zip(batch, enriched):
             name = meta.get("name")
             lo["generated_name"] = name.strip() if isinstance(name, str) and name.strip() else None

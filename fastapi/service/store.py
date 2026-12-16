@@ -8,6 +8,12 @@ Job folder  <data_dir>/jobs/{id}/
     report.json     the report           }
     pipeline_result.json   everything run_pipeline returned (diagnostics, not in the API)
 
+Archive (LOGEN_ARCHIVE_DIR, off when empty; research data for the thesis): before the inputs + checkpoint
+or the whole job are deleted, the job folder is copied to <archive_dir>/{id}/ together with
+state.json (the Redis state and the LLM profile and models of this service). The checkpoint is then
+kept at the end of a run (FileCheckpoint keep=True), so the archive has every stage result and the
+full LLM log (checkpoint/llm_log.jsonl). Nothing in the archive is ever deleted by the service.
+
 Redis (state that changes while the job runs; RQ only carries the job id):
     logen:job:{id}         hash: status, stage, progress, error, attempts, cancel_requested,
                            external_ref, created_at, updated_at, retryable_until
@@ -91,12 +97,15 @@ FINAL_EVENTS = {"completed": "job.completed", "failed": "job.failed", "cancelled
 class JobStore:
     def __init__(self, redis, data_dir: str, clock: Callable[[], datetime] = utc_now,
                  on_event: Optional[Callable[["JobStore", str, str], None]] = None,
-                 retryable_for: timedelta = RETRYABLE_FOR, heartbeat_ttl_s: int = HEARTBEAT_TTL_S):
+                 retryable_for: timedelta = RETRYABLE_FOR, heartbeat_ttl_s: int = HEARTBEAT_TTL_S,
+                 archive_dir: Optional[str] = None):
         """`redis`: a redis.Redis client created with decode_responses=True (or fakeredis in tests).
         `on_event(store, job_id, event)`: called after a real change of the job (webhooks, service/webhooks.py):
         job.stage_changed (a running job reached a new stage), job.completed, job.failed, job.cancelled.
         `retryable_for`: how long a failed job keeps its inputs and can be retried (LOGEN_FAILED_INPUT_TTL_HOURS).
         `heartbeat_ttl_s`: how long a worker's claim on a job lives without renewal (LOGEN_HEARTBEAT_TTL_S).
+        `archive_dir`: where finished jobs are copied before anything of them is deleted (LOGEN_ARCHIVE_DIR);
+        None = no archive.
         """
         self.redis = redis
         self.jobs_dir = Path(data_dir) / "jobs"
@@ -104,6 +113,7 @@ class JobStore:
         self.on_event = on_event
         self.retryable_for = retryable_for
         self.heartbeat_ttl_s = heartbeat_ttl_s
+        self.archive_dir = Path(archive_dir) if archive_dir else None
 
     # --- paths ------------------------------------------------------------------------------
 
@@ -298,20 +308,49 @@ class JobStore:
 
     # --- delete -----------------------------------------------------------------------------
 
+    def archive(self, job_id: str) -> None:
+        """Copies the job folder and its state to <archive_dir>/{id}/ (see the module docstring).
+        Called again later it adds and overwrites, never removes. A failure is logged, never raised:
+        the archive must not break the service."""
+        if self.archive_dir is None or not self.job_dir(job_id).exists():
+            return
+        target = self.archive_dir / job_id
+        try:
+            shutil.copytree(self.job_dir(job_id), target, dirs_exist_ok=True)
+            state = {"archived_at": self.clock().isoformat(), "state": self.fields(job_id), "llm": _llm_info()}
+            (target / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+            logger.info(f"[Archive] Job {job_id} archived.")
+        except Exception as exc:  # disk full, permissions, ...
+            logger.error(f"[Archive] Job {job_id} not archived: {type(exc).__name__}: {exc}")
+
     def delete_inputs(self, job_id: str) -> bool:
         """Deletes the uploaded files and the checkpoint (it holds LLM answers about the document).
         The state, job.json and the outputs stay. Returns True when something was deleted."""
-        deleted = False
-        for folder in (self.job_dir(job_id) / "input", self.checkpoint_dir(job_id)):
-            if folder.exists():
-                shutil.rmtree(folder, ignore_errors=True)
-                deleted = True
-        return deleted
+        folders = [f for f in (self.job_dir(job_id) / "input", self.checkpoint_dir(job_id)) if f.exists()]
+        if folders:  # the cleanup sweep calls this for every finished job: archive only before a real delete
+            self.archive(job_id)
+        for folder in folders:
+            shutil.rmtree(folder, ignore_errors=True)
+        return bool(folders)
 
     def delete(self, job_id: str) -> None:
+        self.archive(job_id)
         ref = (self.fields(job_id) or {}).get("external_ref")
         if ref and self.redis.get(self._ref_key(ref)) == job_id:
             self.redis.delete(self._ref_key(ref))
         self.redis.delete(self._key(job_id))
         self.redis.zrem(f"{PREFIX}:jobs", job_id)
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
+
+
+def _llm_info() -> dict:
+    """LLM profile and model names of this service (names only, never keys), for the archive."""
+    try:
+        from lo_pipeline.config import get_settings
+        pipeline = get_settings()
+        provider = pipeline.provider()
+        return {"profile": pipeline.llm_profile, "llm_provider": provider.name if provider else None,
+                "llm": pipeline.default_model(), "eval": list(pipeline.eval_models),
+                "embeddings": pipeline.embed_model}
+    except Exception as exc:
+        return {"error": type(exc).__name__}

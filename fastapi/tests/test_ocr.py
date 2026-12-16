@@ -106,4 +106,19 @@ def test_real_tesseract_reads_an_image():
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     assert "release" in ocr.ocr_image(buffer.getvalue()).lower()
-    assert set(ocr.ocr_languages().split("+")) == {"slk", "eng"}
+    assert set(ocr.ocr_languages().split("+")) == {"slk", "ces", "eng"}
+
+
+def test_ocr_languages_from_the_environment(monkeypatch):
+    """LOGEN_OCR_LANGUAGES sets the languages and their order; ones that are not installed are left out."""
+    ocr.ocr_languages.cache_clear()
+    monkeypatch.setattr(ocr.shutil, "which", lambda name: "/usr/bin/tesseract")
+    listed = type("R", (), {"stdout": "List of available languages (4):\nces\neng\nosd\nslk\n"})()
+    monkeypatch.setattr(ocr.subprocess, "run", lambda *a, **k: listed)
+    try:
+        assert ocr.ocr_languages() == "slk+ces+eng"
+        ocr.ocr_languages.cache_clear()
+        monkeypatch.setenv("LOGEN_OCR_LANGUAGES", "ces+eng+deu")
+        assert ocr.ocr_languages() == "ces+eng"
+    finally:
+        ocr.ocr_languages.cache_clear()

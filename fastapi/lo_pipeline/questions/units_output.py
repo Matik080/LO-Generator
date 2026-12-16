@@ -42,7 +42,7 @@ from lo_pipeline.contract.units import (
     CHOICE_TEXT_MAX, HINT_URL_MAX, QUESTION_DESCRIPTION_MAX, QUESTION_NAME_MAX,
     UNIT_DESCRIPTION_MAX, UNIT_TITLE_MAX, Question, UnitsResult,
 )
-from lo_pipeline.questions.text_safety import clean_text, cut_at_word
+from lo_pipeline.questions.text_safety import clean_text, cut_at_word, strip_control_chars
 
 logger = logging.getLogger(__name__)
 
@@ -429,6 +429,8 @@ def build_units_and_report(result: dict, options: JobOptions) -> tuple[dict, dic
 
     Raises InvalidOutputError when the output does not pass the schemas.
     """
+    # control characters (task 7) go before anything reads the texts: nh3 even fails on a lone surrogate
+    result = strip_control_chars(result)
     los = result.get("learning_objects") or []
     lang = output_texts_language(result, options)
     warnings = _Warnings()
@@ -550,6 +552,8 @@ def build_units_and_report(result: dict, options: JobOptions) -> tuple[dict, dic
         "timings": {k: float(v) for k, v in (result.get("timings") or {}).items()},
     }
 
+    # no control characters in any text (task 7): ECEH stores both in PostgreSQL jsonb, which refuses \u0000
+    units, report = strip_control_chars(units), strip_control_chars(report)
     check_output(units, report)
     return units, report
 

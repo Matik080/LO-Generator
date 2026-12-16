@@ -232,7 +232,8 @@ def run_pipeline(sources, options: Optional[PipelineOptions] = None,
         groups = anchor_groups(los, opts.no_answer_group_size) if opts.no_answer_tasks else []
         task_calls = _ceil_div(len(groups), opts.no_answer_batch_size)
         los = enrich_learning_objects(los, batch_size=opts.enrich_batch_size,
-                                      progress=progress.step("questions", 0, task_calls))
+                                      progress=progress.step("questions", 0, task_calls),
+                                      language=(state.get("language") or {}).get("output") or "en")
         tasks = []
         if opts.no_answer_tasks:
             tasks = generate_no_answer_tasks(los, batch_size=opts.no_answer_batch_size,

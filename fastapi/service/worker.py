@@ -170,7 +170,8 @@ def _run_claimed(store: JobStore, job_id: str, pipeline: Callable) -> None:
 
     job = store.load(job_id)
     sources = [{"path": str(path), "title": name} for path, name in zip(store.input_paths(job), job.files)]
-    checkpoint = FileCheckpoint(str(store.checkpoint_dir(job_id)))
+    # with an archive the checkpoint stays after a finished run: it is archived with the job (thesis data)
+    checkpoint = FileCheckpoint(str(store.checkpoint_dir(job_id)), keep=store.archive_dir is not None)
     try:
         # the real pipeline gets the job's options; test fakes are called without them
         extra = {"options": pipeline_options(job.options)} if pipeline is _default_pipeline else {}
@@ -270,7 +271,8 @@ def store_from_settings(settings) -> JobStore:
     return JobStore(connect(settings.redis_url, decode_responses=True), settings.data_dir,
                     on_event=notifier_from_settings(settings),
                     retryable_for=timedelta(hours=settings.failed_input_ttl_hours),
-                    heartbeat_ttl_s=settings.heartbeat_ttl_s)
+                    heartbeat_ttl_s=settings.heartbeat_ttl_s,
+                    archive_dir=settings.archive_dir or None)
 
 
 def recover_from_settings(settings) -> dict[str, int]:

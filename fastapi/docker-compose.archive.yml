@@ -1,0 +1,19 @@
+# Archive of every job (research data, e.g. a thesis): before the service deletes a job's inputs,
+# checkpoint or the whole job, it copies the job folder to fastapi/archive/{id}/ on the host, with
+# every stage result, the full LLM log (prompts, answers, tokens, times) and state.json.
+# The archive keeps the uploaded documents and is never cleaned: only for runs whose data may be kept.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.eceh.yml -f docker-compose.archive.yml up -d
+#
+# fastapi/archive/ must exist and be writable by uid 1000 (the image's user); it is gitignored.
+
+x-archive: &archive
+  environment:
+    LOGEN_ARCHIVE_DIR: /archive
+  volumes:
+    - ./archive:/archive
+
+services:
+  api: *archive         # DELETE / cancel of a job
+  worker: *archive      # end of a run
+  scheduler: *archive   # cleanup sweep

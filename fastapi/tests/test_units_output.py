@@ -423,3 +423,30 @@ def test_lo_in_two_lessons_is_used_once_and_empty_title_gets_a_fallback():
     units, _ = build(three_los(), split=split_result([("", [0, 1]), ("Druhá", [1, 2])]))
     assert [(u["title"], [q["name"] for q in u["questions"]]) for u in units["units"]] == \
         [("Hodina", ["A", "B"]), ("Druhá", ["C"])]
+
+
+def test_control_characters_never_reach_the_output():
+    """Task 7: ECEH stores units and report in PostgreSQL jsonb, which refuses \\u0000 (Mlynček A failed on
+    a C textbook with '\\0'). C0 control characters and lone surrogates go; tab and newlines stay."""
+    bad = "\x00\x01\x07\x1b\x7f"[:-1] + "\ud800"
+    lo = make_lo(question=f"What ends a string?{bad} '\\0'\tin C\nexactly", generated_name=f"Null{bad} byte",
+                 hint=f"Hint{bad}", mc_options=[f"'\x00'{bad}", "b", "c", "d"], keywords=[f"null{bad}"])
+    task = make_task([0, 1], description=f"Explain{bad}", name=f"Task{bad}", hint=f"Start{bad}")
+    split = split_result([(f"Lesson{bad}", [0, 1])])
+    split["lessons"][0]["description"] = f"About{bad}"
+    units, report = build([lo, make_lo(id="b")], split=split, no_answer_tasks=[task],
+                          warnings=[{"code": "x", "message": f"Warning{bad}"}])
+    for out in (units, report):
+        dumped = json.dumps(out)  # what Laravel stores
+        assert "\\u0000" not in dumped
+        for code in ("\\u0001", "\\u0007", "\\u001b", "\\ud800"):
+            assert code not in dumped, code
+    question = units["units"][0]["questions"][0]
+    assert "\t" in question["description"] and "\n" in question["description"]
+    assert "'\\0'" in question["description"]  # the written form of the null character stays
+
+
+def test_strip_control_chars_keeps_whitespace_and_other_values():
+    from lo_pipeline.questions.text_safety import strip_control_chars
+    assert strip_control_chars({"a\x00": ["x\x00y\t\n\r", 3, None, 1.5, True]}) == {"a": ["xy\t\n\r", 3, None, 1.5, True]}
+    assert strip_control_chars("čšž ľ ô ä") == "čšž ľ ô ä"

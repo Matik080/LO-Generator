@@ -68,3 +68,20 @@ def cut_at_word(text: str, limit: int) -> str:
     if space > limit // 2:  # a word boundary not too far back
         cut = cut[:space]
     return cut.rstrip(" ,;:-") + "…"
+
+
+# C0 control characters except \t \n \r, and lone surrogates (sprint 2, task 7): PostgreSQL jsonb in ECEH
+# refuses "\u0000", so a C textbook ("'\0'") or a PDF text layer must not bring them into the output.
+_CONTROL_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]")
+
+
+def strip_control_chars(value):
+    """The same value with the control characters removed from every string in it (dicts, lists,
+    keys included). Anything that is not a string, dict or list is returned unchanged."""
+    if isinstance(value, str):
+        return _CONTROL_CHARS.sub("", value)
+    if isinstance(value, dict):
+        return {strip_control_chars(k): strip_control_chars(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [strip_control_chars(v) for v in value]
+    return value

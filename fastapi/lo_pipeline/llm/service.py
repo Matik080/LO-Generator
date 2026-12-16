@@ -17,6 +17,7 @@ import threading
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from openai import AuthenticationError, NotFoundError, OpenAI, PermissionDeniedError, RateLimitError
@@ -88,6 +89,7 @@ class OpenAICompatibleClient:
                 content = response.choices[0].message.content
                 if not content:
                     raise ValueError("Empty response content.")
+                _note_usage(response, model, attempt + 1)
                 return content.strip()
 
             except (AuthenticationError, PermissionDeniedError) as e:
@@ -191,10 +193,20 @@ def call_llm(
         slot, hit = cache.lookup(call_key(messages, model or default_model(), temperature))
         if hit is not None:
             return hit
-    response = _backend(messages, model=model, temperature=temperature,
-                        max_retries=max_retries, rate_limit_backoff=rate_limit_backoff)
+    usage = {}
+    token = _call_usage.set(usage)
+    started = time.monotonic()
+    try:
+        response = _backend(messages, model=model, temperature=temperature,
+                            max_retries=max_retries, rate_limit_backoff=rate_limit_backoff)
+    finally:
+        _call_usage.reset(token)
     if cache is not None and response is not None:
-        cache.save(slot, response)
+        cache.save(slot, response, log={
+            "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "seconds": round(time.monotonic() - started, 2),
+            "model": model or default_model(), "temperature": temperature,
+            "messages": messages, "response": response, **usage})
     return response
 
 
@@ -225,9 +237,30 @@ class _RunCache:
             slot = f"{key}#{n}"
             return slot, self.store.get(slot)
 
-    def save(self, slot, response):
+    def save(self, slot, response, log=None):
         with self.lock:
             self.store.put(slot, response)
+            if log is not None and hasattr(self.store, "log"):
+                self.store.log({"slot": slot, **log})
+
+
+# Token usage of the call being made (call_llm sets a dict, OpenAICompatibleClient.chat fills it), so the
+# checkpoint's LLM log (llm_log.jsonl) can say what each call cost. A ContextVar: parallel threads each
+# have their own (llm/parallel.py copies the context per batch).
+_call_usage: ContextVar = ContextVar("llm_call_usage", default=None)
+
+
+def _note_usage(response, model: str, attempts: int) -> None:
+    holder = _call_usage.get()
+    if holder is None:
+        return
+    holder["provider_model"] = model
+    holder["attempts"] = attempts
+    usage = getattr(response, "usage", None)
+    for name in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        value = getattr(usage, name, None)
+        if isinstance(value, int):
+            holder[name] = value
 
 
 # Response cache of the current pipeline run. A ContextVar, not a global, so concurrent runs in different

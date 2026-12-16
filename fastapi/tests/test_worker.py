@@ -407,3 +407,30 @@ def test_redis_clients_retry_a_restart():
     client = connect("redis://:pw@redis:6379/0", decode_responses=True)
     retry = client.connection_pool.connection_kwargs["retry"]
     assert retry.get_retries() == RETRIES >= 8
+
+
+def test_archive_keeps_everything_of_a_finished_job(tmp_path, fake_llm):
+    """LOGEN_ARCHIVE_DIR (thesis data): the job folder with the checkpoint (every stage, full LLM log)
+    is copied before the inputs and checkpoint are deleted."""
+    store = JobStore(fakeredis.FakeRedis(decode_responses=True), str(tmp_path / "data"),
+                     archive_dir=str(tmp_path / "archive"))
+    job_id = new_job(store)
+    run_job(store, job_id)
+    assert store.status(job_id).status == "completed"
+    assert not store.checkpoint_dir(job_id).exists() and not (store.job_dir(job_id) / "input").exists()
+
+    archived = tmp_path / "archive" / job_id
+    for name in ("job.json", "result.json", "report.json", "pipeline_result.json", "input/c_memory.html",
+                 "checkpoint/meta.json", "checkpoint/llm_calls.jsonl", "checkpoint/llm_log.jsonl"):
+        assert (archived / name).exists(), name
+    stages = {p.name for p in (archived / "checkpoint").glob("stage_*.json")}
+    assert stages == {f"stage_{s}.json" for s in ("extract", "language", "units", "learning_objects",
+                                                   "lo_evaluation", "graph", "questions", "split", "output")}
+    calls = (archived / "checkpoint" / "llm_calls.jsonl").read_text(encoding="utf-8").splitlines()
+    log = [json.loads(line) for line in (archived / "checkpoint" / "llm_log.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(log) == len(calls) > 0
+    first = log[0]
+    assert first["messages"] and first["messages"][-1]["content"] and first["response"]
+    assert {"slot", "time", "seconds", "model", "temperature"} <= set(first)
+    state = json.loads((archived / "state.json").read_text(encoding="utf-8"))
+    assert state["state"]["status"] == "completed" and "profile" in state["llm"]

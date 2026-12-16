@@ -150,3 +150,34 @@ def _saved_keys(checkpoint_dir):
     import pathlib
     lines = (pathlib.Path(checkpoint_dir) / "llm_calls.jsonl").read_text(encoding="utf-8").splitlines()
     return [json.loads(line)["key"] for line in lines if line.strip()]
+
+
+def test_llm_usage_is_noted_for_the_log():
+    from types import SimpleNamespace
+    from lo_pipeline.llm import service
+    response = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=120, completion_tokens=30, total_tokens=150))
+    service._note_usage(response, "m", 1)  # no call in progress: ignored
+    holder = {}
+    token = service._call_usage.set(holder)
+    try:
+        service._note_usage(response, "qwen/x", 2)
+    finally:
+        service._call_usage.reset(token)
+    assert holder == {"provider_model": "qwen/x", "attempts": 2, "prompt_tokens": 120,
+                      "completion_tokens": 30, "total_tokens": 150}
+
+
+def test_keep_leaves_the_files_after_clear(tmp_path):
+    from lo_pipeline.checkpoint import FileCheckpoint
+    cp = FileCheckpoint(str(tmp_path / "cp"), keep=True)
+    cp.start("fp")
+    cp.put("k#0", "answer")
+    cp.log({"slot": "k#0", "messages": [{"role": "user", "content": "q"}], "response": "answer"})
+    cp.save_stage("extract", {"state": {}, "seconds": 1})
+    cp.clear()
+    assert {p.name for p in (tmp_path / "cp").iterdir()} == {"meta.json", "llm_calls.jsonl", "llm_log.jsonl",
+                                                             "stage_extract.json"}
+    plain = FileCheckpoint(str(tmp_path / "cp"))
+    plain.start("fp")
+    plain.clear()
+    assert not (tmp_path / "cp").exists()

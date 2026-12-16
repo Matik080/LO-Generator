@@ -94,15 +94,21 @@ class FileCheckpoint(Checkpoint):
       meta.json            {"version", "fingerprint", "stages": [finished stage names]}
       stage_<name>.json    result of one finished stage
       llm_calls.jsonl      one saved LLM answer per line, appended as they arrive
+      llm_log.jsonl        the same calls for research (thesis): time, seconds, model, temperature, the full
+                           prompt (messages), the answer, attempts and token usage; never read back
     Files are written atomically (temp file + rename), so a crash never leaves a half-written stage file.
     A crash while appending can cut the last line of llm_calls.jsonl; that line is ignored on load.
+    keep=True: clear() at the end of a finished run leaves the files (the service archives them,
+    LOGEN_ARCHIVE_DIR); otherwise clear() deletes them.
     """
 
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, keep: bool = False):
         self.dir = directory
+        self.keep = keep
         self.meta = None
         self.responses = {}
         self._calls_file = None
+        self._log_file = None
 
     def _path(self, name):
         return os.path.join(self.dir, name)
@@ -148,14 +154,23 @@ class FileCheckpoint(Checkpoint):
         self._calls_file.flush()
         os.fsync(self._calls_file.fileno())
 
+    def log(self, record):
+        if self._log_file is None:
+            self._log_file = open(self._path("llm_log.jsonl"), "a", encoding="utf-8")
+        self._log_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        self._log_file.flush()
+
     def close(self):
-        if self._calls_file is not None:
-            self._calls_file.close()
-            self._calls_file = None
+        for name in ("_calls_file", "_log_file"):
+            f = getattr(self, name)
+            if f is not None:
+                f.close()
+                setattr(self, name, None)
 
     def clear(self):
         self.close()
-        self._wipe()
+        if not self.keep:
+            self._wipe()
         self.meta, self.responses = None, {}
 
     def _wipe(self):
@@ -163,7 +178,7 @@ class FileCheckpoint(Checkpoint):
         if os.path.isdir(self.dir):
             for name in os.listdir(self.dir):
                 # only our own files (incl. leftover .tmp), so a folder shared with other files stays intact
-                if name.startswith(("meta.json", "stage_", "llm_calls")):
+                if name.startswith(("meta.json", "stage_", "llm_calls", "llm_log")):
                     os.remove(self._path(name))
             if not os.listdir(self.dir):
                 shutil.rmtree(self.dir, ignore_errors=True)

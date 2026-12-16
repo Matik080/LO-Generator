@@ -174,3 +174,35 @@ def test_cleanup_loop_survives_errors_and_stops(store, monkeypatch):
     stop.set()
     thread.join(timeout=2)
     assert not thread.is_alive()  # kept going after the error, stopped when asked
+
+
+def test_archive_before_every_delete_and_only_then(tmp_path, clock, monkeypatch):
+    """With LOGEN_ARCHIVE_DIR, inputs and whole jobs are copied to the archive before they are deleted;
+    sweeps that delete nothing copy nothing; the archive is never deleted."""
+    store = JobStore(fakeredis.FakeRedis(decode_responses=True), str(tmp_path / "data"), clock=clock,
+                     archive_dir=str(tmp_path / "archive"))
+    job_id = new_job(store)
+    store.update(job_id, status="completed")
+    copies = []
+    real_archive = store.archive
+    monkeypatch.setattr(store, "archive", lambda j: (copies.append(j), real_archive(j)))
+
+    sweep(store, WEEK)
+    archived = tmp_path / "archive" / job_id
+    assert copies == [job_id]
+    assert (archived / "input" / "a.pdf").exists() and (archived / "checkpoint" / "llm_calls.jsonl").exists()
+    assert not has_inputs(store, job_id)
+    sweep(store, WEEK)
+    assert copies == [job_id]  # nothing deleted, nothing copied
+
+    clock.now += WEEK
+    sweep(store, WEEK)
+    assert copies == [job_id, job_id] and not store.job_dir(job_id).exists()
+    assert (archived / "job.json").exists() and (archived / "input" / "a.pdf").exists()
+
+
+def test_without_archive_dir_nothing_is_archived(store, tmp_path):
+    job_id = new_job(store)
+    store.update(job_id, status="completed")
+    sweep(store, WEEK)
+    assert store.archive_dir is None and not has_inputs(store, job_id)
