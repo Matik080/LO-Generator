@@ -63,3 +63,13 @@ def test_open_questions_show_the_answer_and_two_correct_options_both():
     assert leaks.correct_answer({"answer": "Zapuzdrenie."}) == "Zapuzdrenie."
     lo = {"mc_options": ["a", "b", "c", "d"], "mc_correct_indices": [0, 2], "mc_correct_index": 0}
     assert leaks.correct_answer(lo) == "a | c"
+
+
+def test_a_partial_answer_is_applied_by_item_number(monkeypatch):
+    # OOP pilot 2026-12-17: Qwen answered only for the flagged items, the whole batch stayed unchecked
+    first, second = simula(), simula()
+    second["id"] = "s2"
+    answer_with(monkeypatch, [{"item": 2, "name_reveals": True, "hint_reveals": False, "name": "Predchodca Simuly"}])
+    counts = leaks.fix_answer_leaks([first, second])
+    assert second["generated_name"] == "Predchodca Simuly" and first == simula()
+    assert counts["checked"] == 1 and counts["unchecked"] == 1

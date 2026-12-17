@@ -257,7 +257,7 @@
    "question": "What is the specific function of the unary operator & when applied to an operand?",
    "answer": "It returns the address of its operand.",
    "expected_output": null,
-   "hint": "This operator retrieves the location in memory rather than the content. [Source: c_memory.html, p. 1]",
+   "hint": "Think about the operator that retrieves the location in memory rather than the content. [Source: c_memory.html, p. 1]",
    "source_statement": "The unary operator & returns the address of its operand.",
    "type": "rule",
    "id": "9da013dc",
@@ -281,7 +281,7 @@
    "mc_correct_index": 1,
    "anchor": "applied",
    "prerequisite_ids": [],
-   "generated_name": "Address Retrieval Operator Function",
+   "generated_name": "Unary Operator Operand Location Retrieval",
    "time_to_handle": 30,
    "time_to_explain": 30
   },
@@ -289,7 +289,7 @@
    "question": "What operation does the unary operator * perform on a pointer, and what does it provide access to?",
    "answer": "It dereferences the pointer, providing access to the value stored at that address.",
    "expected_output": null,
-   "hint": "[Source: c_memory.html, p. 1]",
+   "hint": "This operator is the inverse of the address-of operator and is used to retrieve the data at a specific location. [Source: c_memory.html, p. 1]",
    "source_statement": "The unary operator * dereferences a pointer, giving access to the value stored at that address.",
    "type": "rule",
    "id": "6cfe84bc",
@@ -459,7 +459,7 @@
     "74d7af26",
     "1e3de2e2"
    ],
-   "generated_name": "Uninitialized Heap Memory Data State",
+   "generated_name": null,
    "time_to_handle": 40,
    "time_to_explain": 40
   },
@@ -598,7 +598,7 @@
    "mc_correct_index": 3,
    "anchor": "rather",
    "prerequisite_ids": [],
-   "generated_name": "Unreleased Memory Error Definition",
+   "generated_name": "Unreleased Memory Error Classification",
    "time_to_handle": 45,
    "time_to_explain": 45
   },
@@ -643,7 +643,7 @@
    "mc_correct_index": 1,
    "anchor": "pointer",
    "prerequisite_ids": [],
-   "generated_name": "Invalid Pointer State After Free",
+   "generated_name": "Post-Deallocation Pointer State Terminology",
    "time_to_handle": 50,
    "time_to_explain": 50
   },
@@ -651,7 +651,7 @@
    "question": "What is the significance of the program's behavior when a dangling pointer is used or when the free function is called twice on the same memory block?",
    "answer": "The behavior is undefined, meaning the program may crash, produce incorrect results, or appear to work correctly, but the outcome is not guaranteed by the language specification.",
    "expected_output": null,
-   "hint": "[Source: c_memory.html, p. 3]",
+   "hint": "Consider the lack of guaranteed consistency in program execution when these specific errors occur. [Source: c_memory.html, p. 3]",
    "source_statement": "Using a dangling pointer, or calling free twice on the same block, is undefined behaviour.",
    "type": "fact",
    "id": "03088854",
@@ -705,7 +705,7 @@
    "question": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
    "answer": "malloc allocates memory on the heap rather than the stack. It takes a requested size in bytes, reserves that block of heap memory, and returns a pointer to the start of that allocated block, allowing the programmer to manage the memory's lifetime manually.",
    "expected_output": null,
-   "hint": "Compare the memory region used by this function against automatic variable storage and the type of value it provides. [Source: c_memory.html, p. 2]",
+   "hint": "Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function. [Source: c_memory.html, p. 2]",
    "source_statement": "The function malloc, declared in stdlib.h, allocates a block of memory of the requested size in bytes on the heap and returns a pointer to the start of that block.",
    "type": "definition",
    "id": "1e3de2e2",
@@ -753,7 +753,7 @@
    "mc_correct_index": 2,
    "anchor": "malloc",
    "prerequisite_ids": [],
-   "generated_name": "Dynamic Memory Allocation Mechanics",
+   "generated_name": "Dynamic Memory Allocation Mechanisms",
    "time_to_handle": 60,
    "time_to_explain": 50
   },
@@ -761,7 +761,7 @@
    "question": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
    "answer": "It should be set to NULL to explicitly indicate that it does not reference a valid object.",
    "expected_output": null,
-   "hint": "[Source: c_memory.html, p. 1]",
+   "hint": "Identify the standard constant used to represent a pointer that references no memory location. [Source: c_memory.html, p. 1]",
    "source_statement": "A pointer that does not point to any valid object should be set to NULL.",
    "type": "constraint",
    "id": "0014f89b",
@@ -793,7 +793,7 @@
    "prerequisite_ids": [
     "1fd448b1"
    ],
-   "generated_name": "Initializing Pointers Without Targets",
+   "generated_name": "Pointer Initialization Best Practices",
    "time_to_handle": 30,
    "time_to_explain": 30
   }
@@ -835,7 +835,7 @@
      10
     ],
     "title": "Pointers and Dynamic Memory Management",
-    "description": "Students learn the differences between pointers and standard variables, how to allocate and initialize dynamic memory, and the consequences of memory leaks and invalid access."
+    "description": "Students learn the differences between pointers and standard variables, how to retrieve values and operands, and best practices for initialization. They also explore dynamic memory allocation, including checking return values, handling unreleased memory, and understanding the consequences of invalid access and null pointer dereference."
    }
   ],
   "lo_topics": [
@@ -969,7 +969,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Address Retrieval Operator Function",
+      "name": "[c_memory.html] Unary Operator Operand Location Retrieval",
       "description": "What is the specific function of the unary operator & when applied to an operand?",
       "type": "choice",
       "time_to_handle": 30,
@@ -977,7 +977,7 @@
       "hints": [
        {
         "name": "Hint",
-        "url": "<p>This operator retrieves the location in memory rather than the content</p>"
+        "url": "<p>Think about the operator that retrieves the location in memory rather than the content</p>"
        },
        {
         "name": "Source",
@@ -1006,6 +1006,10 @@
       "time_to_handle": 30,
       "time_to_explain": 30,
       "hints": [
+       {
+        "name": "Hint",
+        "url": "<p>This operator is the inverse of the address-of operator and is used to retrieve the data at a specific location</p>"
+       },
        {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"
@@ -1097,7 +1101,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Uninitialized Heap Memory Data State",
+      "name": "[c_memory.html] Learning Object",
       "description": "If a program allocates memory using the standard heap allocation function and immediately reads the contents of that memory block without writing to it first, what can be said about the data retrieved?",
       "type": "choice",
       "time_to_handle": 40,
@@ -1202,7 +1206,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Unreleased Memory Error Definition",
+      "name": "[c_memory.html] Unreleased Memory Error Classification",
       "description": "In the context of memory management, why is the state where allocated memory is never released considered a specific type of error rather than just a temporary condition?",
       "type": "choice",
       "time_to_handle": 45,
@@ -1237,7 +1241,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Invalid Pointer State After Free",
+      "name": "[c_memory.html] Post-Deallocation Pointer State Terminology",
       "description": "Why does a pointer variable retain its previous value after the memory it pointed to has been deallocated, and what is the specific term for this state?",
       "type": "choice",
       "time_to_handle": 50,
@@ -1279,6 +1283,10 @@
       "time_to_explain": 35,
       "hints": [
        {
+        "name": "Hint",
+        "url": "<p>Consider the lack of guaranteed consistency in program execution when these specific errors occur</p>"
+       },
+       {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"
        }
@@ -1303,7 +1311,7 @@
       ]
      },
      {
-      "name": "[c_memory.html] Dynamic Memory Allocation Mechanics",
+      "name": "[c_memory.html] Dynamic Memory Allocation Mechanisms",
       "description": "How does the function malloc, declared in stdlib.h, differ from automatic stack allocation in terms of where memory is obtained and what is returned to the caller?",
       "type": "choice",
       "time_to_handle": 60,
@@ -1311,7 +1319,7 @@
       "hints": [
        {
         "name": "Hint",
-        "url": "<p>Compare the memory region used by this function against automatic variable storage and the type of value it provides</p>"
+        "url": "<p>Focus on the specific memory region (heap vs. stack) and the nature of the value returned by the function</p>"
        },
        {
         "name": "Source",
@@ -1338,12 +1346,16 @@
       ]
      },
      {
-      "name": "[c_memory.html] Initializing Pointers Without Targets",
+      "name": "[c_memory.html] Pointer Initialization Best Practices",
       "description": "What value should be assigned to a pointer that does not point to any valid object, and why is this practice necessary?",
       "type": "choice",
       "time_to_handle": 30,
       "time_to_explain": 30,
       "hints": [
+       {
+        "name": "Hint",
+        "url": "<p>Identify the standard constant used to represent a pointer that references no memory location</p>"
+       },
        {
         "name": "Source",
         "url": "<p>[Source:c_memory.html]</p>"

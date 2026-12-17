@@ -88,9 +88,10 @@ For each item:
 - If hint_reveals: a new hint, one sentence pointing the student in the right direction without the answer.
 - New names and hints are in the language of the question and never give the answer away.
 {items}
-Return a JSON array with exactly {len(los)} objects in order:
+Return a JSON array with exactly {len(los)} objects, one for EVERY item in order, also for items where
+nothing gives the answer away:
 [
-  {{"name_reveals": false, "hint_reveals": true, "hint": "..."}},
+  {{"item": 1, "name_reveals": false, "hint_reveals": true, "hint": "..."}},
   ...
 ]
 Include "name" only when name_reveals is true and "hint" only when hint_reveals is true.
@@ -106,10 +107,20 @@ JSON array only. No markdown. No explanation.
     except ValueError as e:
         logger.warning(f"[Leaks] JSON parse error: {e}; this batch is not checked.")
         return [{} for _ in los]
-    if not (isinstance(results, list) and len(results) == len(los)):
+    if not isinstance(results, list):
         logger.warning(f"[Leaks] Got an unusable answer for {len(los)} LOs; this batch is not checked.")
         return [{} for _ in los]
-    return [r if isinstance(r, dict) else {} for r in results]
+    results = [r for r in results if isinstance(r, dict)]
+    # by "item" number: Qwen sometimes answered only for the items it flagged (OOP pilot, 27 LOs unchecked)
+    if results and all(isinstance(r.get("item"), int) for r in results):
+        by_item = {r["item"]: r for r in results if 1 <= r["item"] <= len(los)}
+        if len(by_item) < len(los):
+            logger.warning(f"[Leaks] Answer covers {len(by_item)} of {len(los)} LOs; the others are not checked.")
+        return [by_item.get(number, {}) for number in range(1, len(los) + 1)]
+    if len(results) == len(los):
+        return results
+    logger.warning(f"[Leaks] Got {len(results)} answers without item numbers for {len(los)} LOs; this batch is not checked.")
+    return [{} for _ in los]
 
 
 def _new_text(value) -> str:

@@ -18,6 +18,10 @@ def parse_json(text: str) -> Any:
         # Second attempt: try to fix invalid escape sequences
         # Valid JSON escapes are: \" \\ \/ \b \f \n \r \t \uXXXX
         cleaned = re.sub(r'\\(?!["\\/bfnrtu])', r'\\\\', text)
+        # Qwen sometimes opens an array element twice ("{ {" + newline + "name": ...; OOP pilot 2026-12-17, a whole
+        # batch of 10 question names was lost). Only with line breaks in between: a JSON string cannot contain a raw
+        # line break, so this never touches text inside a string.
+        cleaned = re.sub(r'\{[ \t]*\n\s*\{[ \t]*\n\s*"', '{\n"', cleaned)
         try:
             return json.loads(cleaned)
         except json.JSONDecodeError as error:
