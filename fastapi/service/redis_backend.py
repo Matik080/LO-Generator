@@ -14,7 +14,7 @@ import logging
 from typing import Callable, Optional
 
 from lo_pipeline.contract import JobError, JobListItem, JobOptions, JobStatus, Report, UnitsResult
-from lo_pipeline.contract.options import resolve_options
+from lo_pipeline.contract.options import OptionDefaults, resolve_options
 from service.backend import Created
 from service.errors import ApiError, job_not_found
 from service.store import ACTIVE, JobStore
@@ -28,9 +28,12 @@ RETRY_AFTER_S = 60
 class RedisBackend:
     name = "redis"
 
-    def __init__(self, store: JobStore, enqueue: Callable[[str], None], max_active_jobs: int = 10):
-        """`enqueue(job_id)` puts a job into the worker queue (service.jobqueue.enqueue_job)."""
+    def __init__(self, store: JobStore, enqueue: Callable[[str], None], max_active_jobs: int = 10,
+                 option_defaults: OptionDefaults = OptionDefaults()):
+        """`enqueue(job_id)` puts a job into the worker queue (service.jobqueue.enqueue_job).
+        `option_defaults`: values for options a job does not send (e.g. OCR on, LOGEN_OCR_BY_DEFAULT)."""
         self.store = store
+        self.option_defaults = option_defaults
         self.enqueue = enqueue
         self.max_active_jobs = max_active_jobs
 
@@ -81,7 +84,7 @@ class RedisBackend:
             return Created(status=self._status(existing), replayed=True)
         self._check_capacity()
         # complete options are stored with the job: a retry runs with the same settings
-        job_id, created = self.store.create(resolve_options(options), files)
+        job_id, created = self.store.create(resolve_options(options, self.option_defaults), files)
         if created:
             self._queue(job_id)
         return Created(status=self._status(job_id), replayed=not created)

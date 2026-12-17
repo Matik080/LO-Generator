@@ -240,3 +240,24 @@ def test_make_backend_from_settings(tmp_path):
     assert isinstance(backend, RedisBackend)
     with pytest.raises(ValueError):
         make_backend(ServiceSettings(backend="other"))
+
+
+def test_ocr_by_default_fills_only_a_missing_ocr_option(tmp_path, monkeypatch):
+    # ECEH never sends extraction.ocr; with LOGEN_OCR_BY_DEFAULT the Herout scans are read (PRPR pilot 2026-12-17)
+    from lo_pipeline.contract.options import OptionDefaults
+    from lo_pipeline.extraction import ocr
+    from service.main import option_defaults
+    monkeypatch.setattr(ocr, "ocr_available", lambda: True)
+    assert option_defaults(ServiceSettings(ocr_by_default=True)) == OptionDefaults(ocr=True)
+    assert option_defaults(ServiceSettings()) == OptionDefaults(ocr=False)
+    monkeypatch.setattr(ocr, "ocr_available", lambda: False)
+    assert option_defaults(ServiceSettings(ocr_by_default=True)) == OptionDefaults(ocr=False)  # no Tesseract
+
+    store = JobStore(fakeredis.FakeRedis(decode_responses=True), str(tmp_path), clock=Clock())
+    backend = RedisBackend(store, lambda job_id: None, option_defaults=OptionDefaults(ocr=True))
+    client = TestClient(create_app(ServiceSettings(backend="redis"), backend), raise_server_exceptions=False)
+    files = [("files", ("modul1.pdf", PDF, "application/pdf"))]
+    job = client.post("/v1/jobs", files=files).json()["job_id"]
+    assert store.load(job).options.extraction.ocr is True
+    off = client.post("/v1/jobs", files=files, data={"options": json.dumps({"extraction": {"ocr": False}})}).json()
+    assert store.load(off["job_id"]).options.extraction.ocr is False

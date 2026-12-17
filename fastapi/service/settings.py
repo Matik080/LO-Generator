@@ -27,6 +27,8 @@ class ServiceSettings(BaseSettings):
     max_upload_mb: int = Field(50, ge=1)          # per file
     max_pages: int = Field(300, ge=1)             # all files together; reported in /v1/info (Laravel reads it)
     max_active_jobs: int = Field(10, ge=1)        # queued + running; more -> 429
+    ocr_by_default: bool = False                  # OCR for jobs that do not say (ECEH never sends it; scans like
+                                                  # Herout would be empty); only where Tesseract is installed
     docs_enabled: bool = True                     # /docs and /openapi.json
     webhook_allowed_hosts: CommaList = ()         # hosts allowed in callback_url; empty = webhooks off
     webhook_secret: Optional[SecretStr] = None    # HMAC key of the webhook signature (Laravel has the same)

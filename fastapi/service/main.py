@@ -11,6 +11,7 @@ from typing import Optional
 from fastapi import FastAPI
 
 from lo_pipeline.config import get_settings as get_pipeline_settings
+from lo_pipeline.contract.options import OptionDefaults
 
 from service.backend import JobBackend
 from service.errors import install_error_handlers
@@ -33,8 +34,15 @@ def make_backend(settings: ServiceSettings) -> JobBackend:
         queue = make_queue(settings.redis_url)
         return RedisBackend(store_from_settings(settings),
                             lambda job_id: enqueue_job(queue, job_id, settings.job_timeout_s),
-                            max_active_jobs=settings.max_active_jobs)
+                            max_active_jobs=settings.max_active_jobs,
+                            option_defaults=option_defaults(settings))
     raise ValueError(f"LOGEN_BACKEND={settings.backend!r} is unknown (use 'mock' or 'redis')")
+
+
+def option_defaults(settings: ServiceSettings) -> OptionDefaults:
+    """Defaults for options a job does not send. OCR only where Tesseract is installed (/v1/info ocr_available)."""
+    from lo_pipeline.extraction import ocr
+    return OptionDefaults(ocr=bool(settings.ocr_by_default and ocr.ocr_available()))
 
 
 def create_app(settings: Optional[ServiceSettings] = None, backend: Optional[JobBackend] = None) -> FastAPI:
