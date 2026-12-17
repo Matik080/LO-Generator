@@ -9,6 +9,8 @@ def postprocess_lo(lo: dict, unit: dict) -> dict:
     Fields added to every freshly generated LO: stable id, keywords, source info,
     and the source reference appended to the hint (moves to the report in M4).
     """
+    # the LLM sometimes leaves out "type" (OOP unit 7, 2026-12-17: KeyError in the graph stage); it is the unit's
+    lo["type"] = lo.get("type") or unit.get("type") or "fact"
     lo["id"] = generate_id(lo["source_statement"])
     lo["keywords"] = list(extract_keywords(lo["question"] + " " + lo["answer"]))
     src = unit.get("source_title", "")

@@ -91,12 +91,12 @@ A is a prerequisite of B if a student MUST understand A before they can
 meaningfully engage with B.
 
 Learning Object A:
-Type: {lo_a['type']}
+Type: {lo_a.get('type', 'fact')}
 Question: {lo_a['question']}
 Answer: {lo_a['answer']}
 
 Learning Object B:
-Type: {lo_b['type']}
+Type: {lo_b.get('type', 'fact')}
 Question: {lo_b['question']}
 Answer: {lo_b['answer']}
 
@@ -332,9 +332,9 @@ def verify_prerequisites_batched(candidate_edges, learning_objects, batch_size=1
         for idx, (lo_a, lo_b) in enumerate(batch):
             pairs_text += f"""
 Pair {idx + 1}:
-  A - [{lo_a['type']}] Q: {lo_a['question']}
+  A - [{lo_a.get('type', 'fact')}] Q: {lo_a['question']}
                         A: {lo_a['answer']}
-  B - [{lo_b['type']}] Q: {lo_b['question']}
+  B - [{lo_b.get('type', 'fact')}] Q: {lo_b['question']}
                         A: {lo_b['answer']}
 """
 
