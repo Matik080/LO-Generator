@@ -33,7 +33,7 @@ def _lo_fails_threshold(model_evals, faithfulness_threshold=3.0, hint_quality_th
 
     # Faithfulness, average across models
     faith_vals = [e["faithfulness"] for e in model_evals
-                  if e.get("faithfulness") is not None]
+                  if isinstance(e.get("faithfulness"), (int, float)) and not isinstance(e.get("faithfulness"), bool)]
     if faith_vals:
         avg_faith = sum(faith_vals) / len(faith_vals)
         if avg_faith < faithfulness_threshold:
@@ -55,7 +55,7 @@ def _lo_fails_threshold(model_evals, faithfulness_threshold=3.0, hint_quality_th
     # Only scored when a hint exists (null = open question with no hint, skip)
     # Threshold is 2: score of 1 means actively misleading, which harms students
     hint_vals = [e["hint_quality"] for e in model_evals
-                 if e.get("hint_quality") is not None]
+                 if isinstance(e.get("hint_quality"), (int, float)) and not isinstance(e.get("hint_quality"), bool)]
     if hint_vals:
         avg_hint = sum(hint_vals) / len(hint_vals)
         if avg_hint < hint_quality_threshold:

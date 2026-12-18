@@ -11,6 +11,11 @@ def postprocess_lo(lo: dict, unit: dict) -> dict:
     """
     # the LLM sometimes leaves out "type" (OOP unit 7, 2026-12-17: KeyError in the graph stage); it is the unit's
     lo["type"] = lo.get("type") or unit.get("type") or "fact"
+    # source_statement and hint are not checked by the generator (lo/generator.py _usable_lo checks question/answer)
+    if not (isinstance(lo.get("source_statement"), str) and lo["source_statement"].strip()):
+        lo["source_statement"] = unit.get("statement", "")
+    if not isinstance(lo.get("hint"), str):
+        lo["hint"] = ""
     lo["id"] = generate_id(lo["source_statement"])
     lo["keywords"] = list(extract_keywords(lo["question"] + " " + lo["answer"]))
     src = unit.get("source_title", "")

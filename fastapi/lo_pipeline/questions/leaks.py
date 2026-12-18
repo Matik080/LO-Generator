@@ -68,6 +68,18 @@ def _set_hint(lo: dict, text: str):
 
 
 def _review_batch(los: list) -> list:
+    """One dict per LO: name_reveals, hint_reveals, name, hint (or {} if no usable answer came for it).
+    LOs without a usable answer are sent once more, so a malformed answer does not leave them unchecked."""
+    reviews = _review_once(los)
+    missing = [i for i, review in enumerate(reviews) if not review]
+    if missing:
+        logger.warning(f"[Leaks] {len(missing)} of {len(los)} LOs not checked; asking once more.")
+        for i, review in zip(missing, _review_once([los[i] for i in missing])):
+            reviews[i] = review
+    return reviews
+
+
+def _review_once(los: list) -> list:
     """One LLM call; one dict per LO: name_reveals, hint_reveals, name, hint (or {} if the answer is unusable)."""
     items = ""
     for number, lo in enumerate(los, 1):

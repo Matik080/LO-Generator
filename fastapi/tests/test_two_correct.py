@@ -146,14 +146,16 @@ def test_refused_split_falls_back_to_one_correct_option(llm, monkeypatch):
         {"lo": 2, "correct": REWORDED_BY_WORDS[0], "distractors": WRONG + ["a third"]},   # 3 distractors
         {"lo": 3, "correct": REWORDED_BY_WORDS[0], "distractors": [WRONG[0], WRONG[0]]},  # 1 usable distractor
     ])
+    answers.append([{"lo": 1, "correct": REWORDED_BY_WORDS[0], "distractors": [WRONG[0]]}])  # LO 3 asked again
     generate_mc_variants_batch(los, two_correct_share=1.0)
+    assert len(calls) == 2 and make_lo(3)["question"] in calls[1] and make_lo(1)["question"] not in calls[1]
 
     first, second, third = los
     assert "mc_correct_indices" not in first and sorted(first["mc_options"]) == sorted([first["answer"]] + WRONG)
     assert first["mc_options"][first["mc_correct_index"]] == first["answer"]
     assert "mc_correct_indices" not in second and len(second["mc_options"]) == 4  # original 3 distractors used
     assert second["mc_options"][second["mc_correct_index"]] == second["answer"]
-    assert "mc_options" not in third  # too few distractors: no choice question, as before
+    assert "mc_options" not in third  # too few distractors twice: no choice question, as before
 
 
 def test_batch_with_two_correct_los(llm, monkeypatch):

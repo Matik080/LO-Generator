@@ -129,15 +129,19 @@ JSON array only. No markdown. No explanation.
         {"role": "user", "content": prompt}
     ]
 
-    response = call_llm(messages, temperature=0.3)
-    try:
-        results = parse_json(response or "")  # tolerant: markdown fences, text around the JSON
-        if isinstance(results, list) and len(results) == len(los) and all(isinstance(r, dict) for r in results):
-            return results
-        count = len(results) if isinstance(results, list) else "no list of"
-        logger.warning(f"[Enrich] Got {count} results for {len(los)} LOs; this batch gets no names (defaults).")
-    except ValueError as e:  # json.JSONDecodeError is a ValueError
-        logger.warning(f"[Enrich] JSON parse error: {e}; this batch gets no names (defaults).")
+    # An unusable answer is asked for once more (the same request is a new LLM call, also in the
+    # checkpoint cache), so a malformed answer does not leave the whole batch without names
+    for attempt in (1, 2):
+        then = "asking once more" if attempt == 1 else "this batch gets no names (defaults)"
+        response = call_llm(messages, temperature=0.3)
+        try:
+            results = parse_json(response or "")  # tolerant: markdown fences, text around the JSON
+            if isinstance(results, list) and len(results) == len(los) and all(isinstance(r, dict) for r in results):
+                return results
+            count = len(results) if isinstance(results, list) else "no list of"
+            logger.warning(f"[Enrich] Got {count} results for {len(los)} LOs; {then}.")
+        except ValueError as e:  # json.JSONDecodeError is a ValueError
+            logger.warning(f"[Enrich] JSON parse error: {e}; {then}.")
 
     # Fallback: no name (the output then uses the question text, not a meaningless "Learning Object")
     return [{"name": None, "time_to_handle": 90, "time_to_explain": 45} for _ in los]

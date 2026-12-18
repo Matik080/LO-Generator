@@ -287,9 +287,22 @@ def generate_learning_object_batch(units, batch_size=5, progress=None):
             logger.warning(f"[Generation] JSON parse error in batch: {e}, skipping...")
             return [None] * len(batch)
 
+    def with_retry(numbered):
+        # Units that got no usable LO (malformed JSON, missing or broken element) are asked for once more,
+        # so a bad answer from the LLM does not lose content (PRPR pilot 2026-12-17). Still None after that
+        # -> skipped as before.
+        batch_start, batch = numbered
+        results = one_batch(numbered)
+        missing = [i for i, result in enumerate(results) if result is None]
+        if missing:
+            logger.warning(f"[Generation] {len(missing)} of {len(batch)} units got no usable LO; asking once more.")
+            for i, result in zip(missing, one_batch((batch_start, [batch[i] for i in missing]))):
+                results[i] = result
+        return results
+
     numbered = [(i * batch_size, batch) for i, batch in enumerate(chunks(units, batch_size))]
     results = []
-    for batch_results in map_batches(one_batch, numbered, progress):
+    for batch_results in map_batches(with_retry, numbered, progress):
         results.extend(batch_results)
     return results
 
@@ -298,13 +311,19 @@ def _normalized(text):
     return " ".join(str(text or "").lower().split())
 
 
+def _usable_lo(result) -> bool:
+    return (isinstance(result, dict) and all(isinstance(result.get(k), str) and result[k].strip()
+                                             for k in ("question", "answer")))
+
+
 def _align_to_units(batch, batch_results):
     """
     One result per unit of the batch, in unit order (None where missing).
     Same count: positional, as the prompt asks for the same order. Different count: the position no longer
     says which unit a result belongs to, so each result is matched by the source statement it echoes back.
     """
-    batch_results = [r if isinstance(r, dict) else None for r in batch_results]
+    # a result without question or answer is no LO (PRPR pilot 2026-12-18: KeyError 'question' after a regeneration)
+    batch_results = [r if _usable_lo(r) else None for r in batch_results]
     if len(batch_results) == len(batch):
         return batch_results
     logger.warning(f"[Generation] Expected {len(batch)} results, got {len(batch_results)}; matching them to units by source statement.")
@@ -403,7 +422,8 @@ Return JSON only:
 
     try:
         result = json.loads(response)
-        distractors = result.get("distractors", [])
+        distractors = result.get("distractors") if isinstance(result, dict) else None
+        distractors = [d for d in distractors if isinstance(d, str) and d.strip()] if isinstance(distractors, list) else []
         if len(distractors) < 3:
             return lo  # Don't add MC if we didn't get enough distractors
 
@@ -612,12 +632,17 @@ Return JSON array only. No markdown. No explanation.
 
         try:
             batch_results = json.loads(response)
-            for result in batch_results:
-                lo_idx = result.get("lo", 0) - 1
+            for result in batch_results if isinstance(batch_results, list) else []:
+                # PRPR pilot 2026-12-17: a plain string in the array crashed the job (AttributeError)
+                if not isinstance(result, dict) or not isinstance(result.get("lo"), int):
+                    continue
+                lo_idx = result["lo"] - 1
                 if lo_idx < 0 or lo_idx >= len(batch):
                     continue
                 original_idx, lo = batch[lo_idx]
-                distractors = result.get("distractors", [])
+                distractors = result.get("distractors")
+                distractors = [d for d in distractors if isinstance(d, str) and d.strip()] \
+                    if isinstance(distractors, list) else []
                 split = two_correct_options(lo, result.get("correct"), distractors) if two[lo_idx] else None
                 if split is not None:
                     lo["mc_options"], lo["mc_correct_indices"], lo["mc_correct_index"] = split
@@ -640,8 +665,19 @@ Return JSON array only. No markdown. No explanation.
             logger.warning(f"[MC] JSON parse error: {e}, skipping batch...")
         return updated
 
+    def with_retry(numbered):
+        # LOs left without options (malformed JSON, missing or broken element, too few distractors) are
+        # asked for once more, so a bad answer does not lose the choice question (PRPR pilot 2026-12-17)
+        batch_start, batch = numbered
+        one_batch(numbered)
+        missing = [(i, lo) for i, lo in batch if "mc_options" not in lo]
+        if missing:
+            logger.warning(f"[MC] {len(missing)} of {len(batch)} LOs got no options; asking once more.")
+            one_batch((batch_start, missing))
+        return sum(1 for _, lo in batch if "mc_options" in lo)
+
     numbered = [(i * batch_size, batch) for i, batch in enumerate(chunks(eligible, batch_size))]
-    updated = sum(map_batches(one_batch, numbered, progress))
+    updated = sum(map_batches(with_retry, numbered, progress))
     logger.info(f"[MC] Done. {updated} LOs got MC variants.")
     return learning_objects
 

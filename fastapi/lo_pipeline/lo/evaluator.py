@@ -259,6 +259,8 @@ Return JSON array only. No markdown. No explanation.
             return evaluations
 
         for result, lo in zip(batch_results, batch):
+            if not isinstance(result, dict):
+                continue  # a malformed element (e.g. a plain string) would crash the job; this LO counts as not evaluated
             result["model"] = model
             result["lo_id"] = lo["id"]
             evaluations.append(result)

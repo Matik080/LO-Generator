@@ -379,8 +379,10 @@ Return JSON array only. No markdown. No explanation.
 
         try:
             results = json.loads(response)
-            for result in results:
-                pair_idx = result.get("pair", 0) - 1
+            for result in results if isinstance(results, list) else []:
+                if not isinstance(result, dict) or not isinstance(result.get("pair"), int):
+                    continue  # a malformed element (e.g. a plain string) would crash the job
+                pair_idx = result["pair"] - 1
                 if pair_idx < 0 or pair_idx >= len(batch):
                     continue
                 if result.get("is_prerequisite") and result.get("confidence") in ["high", "medium"]:

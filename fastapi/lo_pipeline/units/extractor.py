@@ -219,7 +219,8 @@ Textbook sections:
         return None
     if not isinstance(units, list):
         return None
-    return [u for u in units if isinstance(u, dict)]
+    # a unit without a statement would crash the dedup (KeyError); it is no unit
+    return [u for u in units if isinstance(u, dict) and isinstance(u.get("statement"), str) and u["statement"].strip()]
 
 
 def clean_atomic_units(units: List[Dict[str, Any]],
